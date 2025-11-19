@@ -1,0 +1,83 @@
+Fonctionnalités:
+- Ajout et retrait de média
+- Édition du contenu d'un média
+- Gestion d'une watchlist (film/série vu ou à voir)
+- Ajout de Tag
+- Ajout de commentaires et d'une note
+- Filtrage: nom, tags, nb saisons/épisode, commentaires/note (?)
+- Import/export JSON
+- Ajout d'acteurs, réalisateurs, musicien, (bandes sons peut-être)
+
+
+Classe MediaManager (structure l'ensemble)
+
+Classe Media (héritage)
+{
+    - titre
+    - description
+
+    - vu : bool
+    - note
+    - commentaire
+
+    - genres
+    - tags
+}
+|
+|-- Classe Film
+|   {
+|       - dateDeSortie
+|       - acteurs
+|       - réalisateurs
+|   }
+|
+|-- Classe Série
+    {
+        - saisons (composition)
+        - épisodes (si besoin)
+    }
+
+Classe Saga (liste de films)
+{
+    - nom
+    - films (composition)
+
+    - vu : bool
+    - note
+    - commentaire
+}
+
+Classe Saison
+{
+    - numéro
+    - épisodes
+    - dateDeSortie
+
+    - vu : bool
+    - note
+    - commentaire
+}
+
+Classe Episode
+{
+    - numéro
+
+    - vu : bool
+    - note
+    - commentaire
+}
+
+Classe Genre
+{
+    - nom (personalisable)
+}
+
+Classe Tag
+{
+    - nom (personalisable)
+}
+
+Classe Personne
+{
+    - identité
+}
