@@ -11,14 +11,25 @@ Fonctionnalités:
 
 Classe MediaManager (structure l'ensemble)
 
+Classe UserReview
+{
+    - vu : bool
+    - note : optional (si pas encore de note)
+    - commentaire
+}
+
+Classe MediaInfo
+{
+    - nom
+    - description
+    - dateDeSortie
+  
+}
+
 Classe Media (héritage)
 {
-    - titre
-    - description
-
-    - vu : bool
-    - note
-    - commentaire
+    - info : MediaInfo
+    - avis : UserReview
 
     - genres
     - tags
@@ -26,50 +37,56 @@ Classe Media (héritage)
 |
 |-- Classe Film
 |   {
-|       - dateDeSortie
 |       - acteurs
 |       - réalisateurs
+|       - cameo
 |   }
 |
 |-- Classe Série
     {
         - saisons (composition)
-        - épisodes (si besoin)
     }
-
-Classe Saga (liste de films)
-{
-    - nom
-    - films (composition)
-
-    - vu : bool
-    - note
-    - commentaire
-}
 
 Classe Saison
 {
+    - info
+    - avis
     - numéro
     - épisodes
-    - dateDeSortie
 
-    - vu : bool
-    - note
-    - commentaire
+    - acteurs
+    - réalisateurs
+    - cameo
 }
 
 Classe Episode
 {
     - numéro
+    - info
+    - avis
 
-    - vu : bool
-    - note
-    - commentaire
+    - acteurs
+    - réalisateurs
+    - cameo
 }
 
-Classe Genre
+Classe Saga (liste de films)
 {
-    - nom (personalisable)
+    - nom
+    - avis
+    - films (agrégation)
+}
+
+Classe Personne
+{
+    - id
+    - nom
+    - prenom
+}
+
+Enum Genre
+{
+    (à définir)
 }
 
 Classe Tag
@@ -77,7 +94,8 @@ Classe Tag
     - nom (personalisable)
 }
 
-Classe Personne
+classe Franchise (?)
 {
-    - identité
+    - films
+    - series
 }
