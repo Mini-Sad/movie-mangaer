@@ -1,79 +1,32 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<diagram program="umlet" version="15.1">
-  <zoom_level>8</zoom_level>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>480</x>
-      <y>80</y>
-      <w>160</w>
-      <h>40</h>
-    </coordinates>
-    <panel_attributes>MovieManager
-(facade)
+<diagram program="umletino" version="15.1"><zoom_level>10</zoom_level><element><id>UMLClass</id><coordinates><x>530</x><y>60</y><w>430</w><h>170</h></coordinates><panel_attributes>MovieManager
+(façade)
 --
-(ajouter les fonctionalités)
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>968</x>
-      <y>184</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>UserReview
++ AddMovie()
++ removeMovie()
+- Édition du contenu d'un média
+- Gestion d'une watchlist (film/série vu ou à voir)
+- Ajout de Tag
+- Ajout de commentaires et d'une note
+- Filtrage: nom, tags, nb saisons/épisode, commentaires/note (?)
+- Import/export JSON
+- Ajout d'acteurs, réalisateurs, musicien, (bandes sons peut-être)
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1000</x><y>330</y><w>180</w><h>90</h></coordinates><panel_attributes>UserReview
 --
 - viewState
 - note
 - commentaire
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>968</x>
-      <y>104</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>MediaInfo
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1000</x><y>230</y><w>180</w><h>90</h></coordinates><panel_attributes>MediaInfo
 --
 - name
 - description
 - releaseDate
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>680</x>
-      <y>184</y>
-      <w>144</w>
-      <h>80</h>
-    </coordinates>
-    <panel_attributes>Media
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>640</x><y>330</y><w>180</w><h>100</h></coordinates><panel_attributes>Media
 --
 - info : MediaInfo
 - review : UserReview
 - genres
 - tags
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>1160</x>
-      <y>472</y>
-      <w>144</w>
-      <h>296</h>
-    </coordinates>
-    <panel_attributes>&lt;&lt;enum&gt;&gt;
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>300</x><y>340</y><w>180</w><h>370</h></coordinates><panel_attributes>&lt;&lt;enum&gt;&gt;
 Genres
 --
 + Action
@@ -95,65 +48,16 @@ Genres
 + Thriller
 + War
 + Western
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>184</x>
-      <y>288</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>Saga
---
-- name
-- review
-- films
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>576</x>
-      <y>352</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>Film
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>510</x><y>540</y><w>180</w><h>90</h></coordinates><panel_attributes>Movie
 --
 - actors
 - directors
 - cameo
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>784</x>
-      <y>352</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>Serie
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>770</x><y>540</y><w>180</w><h>90</h></coordinates><panel_attributes>Serie
 --
 - seasons
-- mainActors
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>784</x>
-      <y>592</y>
-      <w>144</w>
-      <h>136</h>
-    </coordinates>
-    <panel_attributes>Episode
+- /mainActors
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>770</x><y>840</y><w>180</w><h>170</h></coordinates><panel_attributes>Episode
 --
 - number
 - name 
@@ -162,145 +66,25 @@ Genres
 - actors
 - directors
 - cameo
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>784</x>
-      <y>464</y>
-      <w>144</w>
-      <h>88</h>
-    </coordinates>
-    <panel_attributes>Season
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>770</x><y>680</y><w>180</w><h>110</h></coordinates><panel_attributes>Season
 --
 - number
 - name
 - info
-- mainActors</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>576</x>
-      <y>520</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>Person
+- /mainActors</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>510</x><y>750</y><w>180</w><h>90</h></coordinates><panel_attributes>Person
 --
 - id
 - firstName
 - lastName
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>352</x>
-      <y>288</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>Franchise
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>70</x><y>360</y><w>180</w><h>90</h></coordinates><panel_attributes>Franchise
 --
-- films
+- movies
 - series
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>968</x>
-      <y>264</y>
-      <w>144</w>
-      <h>72</h>
-    </coordinates>
-    <panel_attributes>Tag
+- review
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1000</x><y>430</y><w>180</w><h>90</h></coordinates><panel_attributes>Tag
 --
 - name
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>848</x>
-      <y>416</y>
-      <w>24</w>
-      <h>64</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes>
-    <additional_attributes>10.0;10.0;10.0;60.0</additional_attributes>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>848</x>
-      <y>544</y>
-      <w>24</w>
-      <h>64</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes>
-    <additional_attributes>10.0;10.0;10.0;60.0</additional_attributes>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>744</x>
-      <y>256</y>
-      <w>128</w>
-      <h>112</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;-</panel_attributes>
-    <additional_attributes>10.0;10.0;10.0;60.0;140.0;60.0;140.0;120.0</additional_attributes>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>640</x>
-      <y>256</y>
-      <w>128</w>
-      <h>112</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;-</panel_attributes>
-    <additional_attributes>140.0;10.0;140.0;60.0;10.0;60.0;10.0;120.0</additional_attributes>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>640</x>
-      <y>416</y>
-      <w>24</w>
-      <h>120</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes>
-    <additional_attributes>10.0;10.0;10.0;130.0</additional_attributes>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>640</x>
-      <y>584</y>
-      <w>160</w>
-      <h>96</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes>
-    <additional_attributes>180.0;100.0;10.0;100.0;10.0;10.0</additional_attributes>
-  </element>
-  <element>
-    <id>UMLClass</id>
-    <coordinates>
-      <x>992</x>
-      <y>472</y>
-      <w>144</w>
-      <h>136</h>
-    </coordinates>
-    <panel_attributes>&lt;&lt;enum&gt;&gt;
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>850</x><y>620</y><w>30</w><h>80</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60</additional_attributes></element><element><id>Relation</id><coordinates><x>850</x><y>780</y><w>30</w><h>80</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60</additional_attributes></element><element><id>Relation</id><coordinates><x>720</x><y>420</y><w>160</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60;140;60;140;120</additional_attributes></element><element><id>Relation</id><coordinates><x>590</x><y>420</y><w>160</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>140;10;140;60;10;60;10;120</additional_attributes></element><element><id>Relation</id><coordinates><x>590</x><y>620</y><w>30</w><h>150</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;130</additional_attributes></element><element><id>Relation</id><coordinates><x>590</x><y>830</y><w>200</w><h>120</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>180;100;10;100;10;10</additional_attributes></element><element><id>UMLClass</id><coordinates><x>1270</x><y>290</y><w>180</w><h>170</h></coordinates><panel_attributes>&lt;&lt;enum&gt;&gt;
 ViewState
 --
 + ToWatch
@@ -309,40 +93,8 @@ ViewState
 + ToRewatch
 + Dropped (Paused)
 + Upcoming
-</panel_attributes>
-    <additional_attributes/>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>816</x>
-      <y>216</y>
-      <w>168</w>
-      <h>104</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes>
-    <additional_attributes>10.0;10.0;110.0;10.0;110.0;110.0;190.0;110.0</additional_attributes>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>816</x>
-      <y>128</y>
-      <w>168</w>
-      <h>112</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes>
-    <additional_attributes>10.0;120.0;110.0;120.0;110.0;10.0;190.0;10.0</additional_attributes>
-  </element>
-  <element>
-    <id>Relation</id>
-    <coordinates>
-      <x>816</x>
-      <y>216</y>
-      <w>168</w>
-      <h>24</h>
-    </coordinates>
-    <panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes>
-    <additional_attributes>10.0;10.0;190.0;10.0</additional_attributes>
-  </element>
-</diagram>
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>810</x><y>370</y><w>210</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;110;10;110;110;190;110</additional_attributes></element><element><id>Relation</id><coordinates><x>810</x><y>260</y><w>210</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;120;110;120;110;10;190;10</additional_attributes></element><element><id>Relation</id><coordinates><x>810</x><y>370</y><w>210</w><h>30</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;190;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1170</x><y>370</y><w>120</w><h>30</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;100;10</additional_attributes></element><element><id>UMLClass</id><coordinates><x>0</x><y>130</y><w>180</w><h>90</h></coordinates><panel_attributes>Watchlist
+--
+- movies
+- series
+</panel_attributes><additional_attributes></additional_attributes></element></diagram>
