@@ -10,10 +10,12 @@ CONFIG += c++17
 
 SOURCES += \
     main.cpp \
-    mainwindow.cpp
+    mainwindow.cpp \
+    media.cpp
 
 HEADERS += \
-    mainwindow.h
+    mainwindow.h \
+    media.h
 
 FORMS += \
     mainwindow.ui
