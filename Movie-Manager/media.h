@@ -1,18 +1,21 @@
 #ifndef MEDIA_H
 #define MEDIA_H
 
-#include <QAbstractListModel>
+#include "mediainfo.h"
+#include "userreview.h"
 
-class Media : public QAbstractListModel
+class Media
 {
-    Q_OBJECT
-
 public:
+    /**
+     * @brief Constructeur de média
+     */
     Media();
     ~Media();
 
 private:
-    // Attributes
+    MediaInfo info;
+    UserReview review;
 };
 
 #endif // MEDIA_H
