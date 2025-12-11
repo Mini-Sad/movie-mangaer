@@ -4,6 +4,10 @@
 #include "media.h"
 #include "season.h"
 
+#include <string>
+#include <chrono>
+#include <optional>
+
 class Serie : public Media
 {
 public:

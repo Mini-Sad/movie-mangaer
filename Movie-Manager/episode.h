@@ -14,8 +14,8 @@ public:
 
 private:
     int number;
-    std::string name;
-    MediaInfo info;
+    std::string name; // ??? cf media info
+    MediaInfo info; // TODO modif le constructeur pour
     UserReview review;
     Person actors; // TODO : liste de pointeur (shared_ptr ptet) pour économie de mémoire
     Person directors; // same
