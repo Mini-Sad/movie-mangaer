@@ -6,20 +6,21 @@
 #include "person.h"
 
 #include <string>
+#include <chrono>
+#include <vector>
 
 class Episode
 {
 public:
-    Episode(int number, std::string name, MediaInfo info, UserReview review, Person actors, Person directors, Person cameo);
+    Episode(int number, std::string name, std::string description, std::chrono::year_month_day releaseDate);
 
 private:
     int number;
-    std::string name; // ??? cf media info
-    MediaInfo info; // TODO modif le constructeur pour
+    MediaInfo info;
     UserReview review;
-    Person actors; // TODO : liste de pointeur (shared_ptr ptet) pour économie de mémoire
-    Person directors; // same
-    Person cameo; // same
+    std::vector<Person> actors; // TODO : liste de pointeur (shared_ptr ptet) pour économie de mémoire
+    std::vector<Person> directors; // same
+    std::vector<Person> cameo; // same
 };
 
 #endif // EPISODE_H

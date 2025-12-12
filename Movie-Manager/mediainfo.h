@@ -8,7 +8,12 @@ class MediaInfo
 {
 public:
     /**
-     * Constructor,
+     * Default constructor
+     */
+    MediaInfo();
+
+    /**
+     * Constructor
      * @param name the name of the media
      * @param description a description of the media
      * @param releaseDate the release date of the media

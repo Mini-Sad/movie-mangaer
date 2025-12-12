@@ -17,6 +17,11 @@ class UserReview
 {
 public:
     /**
+     * Default constructor
+     */
+    UserReview();
+
+    /**
      * Constructor
      * @param state the viewing state for the viewer
      * @param rating the user's rating
