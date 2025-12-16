@@ -9,23 +9,25 @@ CONFIG += c++20
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    contentinfo.cpp \
     episode.cpp \
     main.cpp \
     mainwindow.cpp \
     media.cpp \
-    mediainfo.cpp \
     movie.cpp \
+    moviemanager.cpp \
     person.cpp \
     season.cpp \
     serie.cpp \
     userreview.cpp
 
 HEADERS += \
+    contentinfo.h \
     episode.h \
     mainwindow.h \
     media.h \
-    mediainfo.h \
     movie.h \
+    moviemanager.h \
     person.h \
     season.h \
     serie.h \

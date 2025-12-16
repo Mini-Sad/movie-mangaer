@@ -1,7 +1,7 @@
 #ifndef EPISODE_H
 #define EPISODE_H
 
-#include "mediainfo.h"
+#include "contentinfo.h"
 #include "userreview.h"
 #include "person.h"
 
@@ -11,11 +11,12 @@
 class Episode
 {
 public:
-    Episode(int number, std::string name, MediaInfo info, UserReview review);
+    Episode(int number, std::string name, ContentInfo info, UserReview review);
 
 private:
     int number;
-    MediaInfo info;
+    std::string name; // ??? cf media info
+    ContentInfo info; // TODO modif le constructeur pour
     UserReview review;
     std::vector<Person> actors; // TODO : liste de pointeur (shared_ptr ptet) pour économie de mémoire
     std::vector<Person> directors; // same

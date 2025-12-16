@@ -1,7 +1,7 @@
 #ifndef SEASON_H
 #define SEASON_H
 
-#include "mediainfo.h"
+#include "contentinfo.h"
 #include "episode.h"
 
 #include <string>
@@ -10,12 +10,12 @@
 class Season
 {
 public:
-    Season(int number, std::string name, MediaInfo info);
+    Season(int number, std::string name, ContentInfo info);
 
 private:
     int number;
     std::string name;
-    MediaInfo info;
+    ContentInfo info;
     std::vector<Episode> episodes;
 };
 

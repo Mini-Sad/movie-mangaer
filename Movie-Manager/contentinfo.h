@@ -1,10 +1,10 @@
-#ifndef MEDIAINFO_H
-#define MEDIAINFO_H
+#ifndef CONTENTINFO_H
+#define CONTENTINFO_H
 
 #include <string>
 #include <chrono> // for the release date
 
-enum ViewState {
+enum class ViewState {
     NONE,
     TO_WATCH,
     WATCHING, // (InProgress)
@@ -14,7 +14,7 @@ enum ViewState {
     UPCOMMING,
 };
 
-class MediaInfo
+class ContentInfo
 {
 public:
     /**
@@ -24,7 +24,7 @@ public:
      * @param viewState the user's viewing state of the media, by default NONE
      * @param description a description of the media, by default the empty string
      */
-    MediaInfo(std::string name, std::chrono::year_month_day releaseDate, ViewState viewState = NONE, std::string description = "");
+    ContentInfo(std::string name, std::chrono::year_month_day releaseDate, ViewState viewState = ViewState::NONE, std::string description = "");
 
     /**
      * Change the name of the media
@@ -72,4 +72,4 @@ private:
     std::string description;
 };
 
-#endif // MEDIAINFO_H
+#endif // CONTENTINFO_H
