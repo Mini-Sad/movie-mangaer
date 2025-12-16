@@ -5,17 +5,18 @@
 #include "episode.h"
 
 #include <string>
+#include <vector>
 
 class Season
 {
 public:
-    Season(int number, std::string name, MediaInfo info, Episode episodes);
+    Season(int number, std::string name, MediaInfo info);
 
 private:
     int number;
     std::string name;
     MediaInfo info;
-    Episode episodes; // TODO liste d'épisode
+    std::vector<Episode> episodes;
 };
 
 #endif // SEASON_H

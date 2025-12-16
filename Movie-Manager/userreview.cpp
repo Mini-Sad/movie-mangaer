@@ -1,15 +1,9 @@
 #include "userreview.h"
 
-#include <optional>
 #include <string>
+#include <optional> // for the rating
 
-UserReview::UserReview()
-
-{
-
-}
-
-UserReview::UserReview(ViewState state, std::optional<int> rating, std::string comment)
-    : state(state), rating(rating), comment(comment)
+UserReview::UserReview(std::optional<int> rating, std::string comment)
+    : rating(rating), comment(comment)
 {
 }

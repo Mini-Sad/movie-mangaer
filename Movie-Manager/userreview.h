@@ -4,36 +4,15 @@
 #include <string>
 #include <optional> // for the rating
 
-enum ViewState {
-    TO_WATCH,
-    WATCHING, // (InProgress)
-    WATCHED,
-    TO_REWATCH,
-    PAUSED,
-    UPCOMMING,
-};
-
 class UserReview
 {
 public:
     /**
-     * Default constructor
+     * Valued constructor
+     * @param rating the user's rating, by default std::nullopt
+     * @param comment the user's comment, by default the empty string
      */
-    UserReview();
-
-    /**
-     * Constructor
-     * @param state the viewing state for the viewer
-     * @param rating the user's rating
-     * @param comment the user's comment
-     */
-    UserReview(ViewState state, std::optional<int> rating, std::string comment);
-
-    /**
-     * Change the user view state
-     * @param newState the new state
-     */
-    void setState(ViewState newState);
+    UserReview(std::optional<int> rating = std::nullopt, std::string comment = "");
 
     /**
      * Change the user rating
@@ -53,8 +32,14 @@ public:
     void setComment(std::string newComment);
 
 private:
-    ViewState state;
+    /**
+     * The user's rating on a Media
+     */
     std::optional<int> rating;
+
+    /**
+     * The user's comment on a Media
+     */
     std::string comment;
 };
 

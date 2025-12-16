@@ -6,13 +6,12 @@
 #include "person.h"
 
 #include <string>
-#include <chrono>
 #include <vector>
 
 class Episode
 {
 public:
-    Episode(int number, std::string name, std::string description, std::chrono::year_month_day releaseDate);
+    Episode(int number, std::string name, MediaInfo info, UserReview review);
 
 private:
     int number;
