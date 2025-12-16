@@ -3,7 +3,7 @@
 #include <string>
 #include <chrono> // for the release date
 
-MediaInfo::MediaInfo(std::string name, std::string description, std::chrono::year_month_day releaseDate)
-    : name(name), description(description), releaseDate(releaseDate)
+MediaInfo::MediaInfo(std::string name, std::chrono::year_month_day releaseDate, ViewState viewState, std::string description)
+    : name(name), releaseDate(releaseDate), viewState(viewState), description(description)
 {
 }
