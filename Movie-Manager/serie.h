@@ -6,7 +6,6 @@
 
 #include <string>
 #include <chrono> // for the release date
-#include <optional> // for the rating
 #include <vector>
 
 class Serie : public Media
