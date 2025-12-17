@@ -5,16 +5,16 @@
 #include "episode.h"
 
 #include <string>
+#include <chrono>
 #include <vector>
 
 class Season
 {
 public:
-    Season(int number, std::string name, ContentInfo info);
+    Season(int number, std::string name, std::chrono::year_month_day releaseDate);
 
 private:
     int number;
-    std::string name;
     ContentInfo info;
     std::vector<Episode> episodes;
 };

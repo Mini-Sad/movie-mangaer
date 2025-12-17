@@ -1,7 +1,13 @@
 #include "season.h"
+#include "contentinfo.h"
+#include "episode.h"
 
-Season::Season(int number, std::string name, ContentInfo info)
-    : number(number), name(name), info(info), episodes()
+#include <string>
+#include <chrono>
+#include <vector>
+
+Season::Season(int number, std::string name, std::chrono::year_month_day releaseDate)
+    : number(number), info(name, releaseDate), episodes()
 {
 
 }

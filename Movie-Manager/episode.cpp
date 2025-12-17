@@ -4,9 +4,11 @@
 #include "person.h"
 
 #include <string>
+#include <chrono>
+#include <vector>
 
-Episode::Episode(int number, std::string name, ContentInfo info, UserReview review)
-    : number(number), name(name), info(info), review(review), actors(), directors(), cameo()
+Episode::Episode(int number, std::string name, std::chrono::year_month_day releaseDate)
+    : number(number), info(name, releaseDate), review(), actors(), directors(), cameo()
 {
 
 }
