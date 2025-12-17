@@ -6,14 +6,21 @@
 
 #include <string>
 #include <chrono>
-#include <optional>
 #include <vector>
 
 class Movie : public Media
 {
 public:
-    Movie(std::string name, std::string description, std::chrono::year_month_day releaseDate, ViewState state, std::optional<int> rating, std::string comment, Genre genres, std::string tags);
+    Movie(std::string name, std::chrono::year_month_day releaseDate);
 
+    void addActor(Person newActor);
+    void removeActor(Person actorToRemove);
+
+    void addDirector(Person newDirector);
+    void removeDirector(Person directorToRemove);
+
+    void addCameo(Person newCameo);
+    void removeCameo(Person cameoToRemove);
 private:
     std::vector<Person> actors; // TODO liste de vecteur puisq'une personne peut se retrouver dans plusieurs média
     std::vector<Person> directors;

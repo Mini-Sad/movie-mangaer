@@ -12,8 +12,10 @@
 class Serie : public Media
 {
 public:
-    Serie(std::string name, std::chrono::year_month_day releaseDate, ViewState state, std::optional<int> rating, std::string comment, Genre genres, std::string tags);
+    Serie(std::string name, std::chrono::year_month_day releaseDate);
 
+    void addSeason(Season newSeason);
+    void removeSeason(Season seasonToRemove);
 private:
     std::vector<Season> seasons;
 };
