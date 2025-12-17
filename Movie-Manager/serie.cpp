@@ -4,7 +4,6 @@
 
 #include <string>
 #include <chrono>
-#include <optional>
 #include <vector>
 
 Serie::Serie(std::string name, std::chrono::year_month_day releaseDate)

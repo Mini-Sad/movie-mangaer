@@ -4,7 +4,7 @@
 
 #include <string>
 #include <chrono>
-#include <optional>
+#include <vector>
 
 Movie::Movie(std::string name, std::chrono::year_month_day releaseDate)
     : Media::Media(name, releaseDate), actors(), directors(), cameo()
