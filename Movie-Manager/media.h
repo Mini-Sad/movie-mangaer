@@ -6,7 +6,7 @@
 
 #include <string>
 #include <chrono> // for the release date
-#include <vector>
+#include <set>
 
 enum class Genre {
     ACTION,
@@ -40,7 +40,7 @@ public:
      */
     Media(std::string name, std::chrono::year_month_day releaseDate);
 
-    // Methods on the media info
+    // Methods on a media's info
 
     /**
      * Change the name of the media
@@ -66,39 +66,52 @@ public:
      */
     void setDescription(std::string newDescription);
 
-    // Methods on the user review
+    // Methods on the user's review of a media
 
     /**
-     * Change the user rating
+     * Change the user rating on a media
      * @param newRating the new rating
      */
     void setRating(int newRating);
 
     /**
-     * Reset the user rating
+     * Unset the user rating on a media
      */
     void removeRating(void);
 
     /**
-     * Change the user comment
+     * Change the user comment on a media
      * @param newComment the new comment
      */
     void setComment(std::string newComment);
 
-    // Methods on the genres of the media
+    // Methods on the genres of a media
 
     /**
-     * Add a genre to the media
-     * @param genre the genre to add the list
+     * Add a genre to a media
+     * @param genre the genre to add
      */
     void addGenre(Genre newGenre);
 
     /**
-     * Remove a genre to the media
-     * @param genreToRemove the genre to remove from the list
+     * Remove a genre from a media
+     * @param genreToRemove the genre to remove
      */
     void removeGenre(Genre genreToRemove);
 
+    // Methods on the tags of a media
+
+    /**
+     * Add a tag to a media
+     * @param newTag the tag to add
+     */
+    void addTag(std::string newTag);
+
+    /**
+     * Remove a tag from a media
+     * @param tagToRemove the tag to remove
+     */
+    void removeTag(std::string tagToRemove);
 protected:
     /**
      * The media's info
@@ -106,15 +119,19 @@ protected:
     ContentInfo info;
 
     /**
-     * The user's review on the media
+     * The user's review on a media
      */
     UserReview review;
 
     /**
-     * The genre of the media
+     * The different genres of a media
      */
-    std::vector<Genre> genres;
-    std::vector<std::string> tags;
+    std::set<Genre> genres;
+
+    /**
+     * The user's tags on a media
+     */
+    std::set<std::string> tags;
 };
 
 #endif // MEDIA_H
