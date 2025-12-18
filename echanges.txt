@@ -4,3 +4,15 @@ r:  supprimer PersonManager : on manip les personnes dans la facade
     j'ai def que les setters, je sais pas quels getters seront utile
 
 
+r : ouverture de fenetre pas nécessaire :
+    ajouter un file inline (cf vscode),
+        -> donner le nom puis ouvrir une fiche par défaut détailler le media
+    modif le contenu d'un film inline et seulement accepter après cliquer edit et confirmer la fenêtre
+
+    après edit on déselectionne l'objet
+
+    et les séries ??
+
+    pas de raccourci clavier : ctrl q, ctrl s, ctrl z (ptêt)
+
+    afficher le view state plutôt que le rating dans la liste
