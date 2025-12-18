@@ -28,7 +28,7 @@ bool JsonSerializer::saveMovies(const std::vector<std::shared_ptr<Movie>>& movie
     file.write(doc.toJson(QJsonDocument::Indented));
     file.close();
     
-    qDebug() << "Saved" << movies.size() << "movies to" << filePath;
+    // qDebug() << "Saved" << movies.size() << "movies to" << filePath;
     return true;
 }
 
@@ -38,7 +38,7 @@ std::vector<std::shared_ptr<Movie>> JsonSerializer::loadMovies(const QString& fi
     
     QFile file(filePath);
     if (!file.exists()) {
-        qDebug() << "No save file found at" << filePath;
+        // qDebug() << "No save file found at" << filePath;
         return movies;
     }
     
@@ -66,7 +66,7 @@ std::vector<std::shared_ptr<Movie>> JsonSerializer::loadMovies(const QString& fi
         }
     }
     
-    qDebug() << "Loaded" << movies.size() << "movies from" << filePath;
+    // qDebug() << "Loaded" << movies.size() << "movies from" << filePath;
     return movies;
 }
 

@@ -518,7 +518,7 @@ void MainWindow::loadFromJson()
                this, &MainWindow::saveToJson);
     
     if (movies.empty()) {
-        qDebug() << "No save file found, creating sample data";
+        // qDebug() << "No save file found, creating sample data";
         createSampleData();
         saveToJson(); // Only save once after creating all samples
     } else {
