@@ -11,20 +11,25 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-    , movieManager(new MovieManager(this)) // Parent = this (auto-cleanup)
+    , movieManager(new MovieManager(this))
 {
     ui->setupUi(this);
     setWindowTitle("Movie Manager - Qt Application");
     resize(1000, 600);
     
-    setupUI();
-    // createSampleData();
-    loadFromJson(); // Load saved movies on startup
-    refreshMovieList();
-    
-    // Connect MovieManager signals
+    // CONNECT SIGNALS FIRST (before loading data)
+    connect(movieManager, &MovieManager::movieAdded, 
+            this, &MainWindow::refreshMovieList);
+    connect(movieManager, &MovieManager::movieRemoved, 
+            this, &MainWindow::refreshMovieList);
     connect(movieManager, &MovieManager::dataChanged, 
             this, &MainWindow::refreshMovieList);
+    connect(movieManager, &MovieManager::dataChanged,
+            this, &MainWindow::saveToJson);
+    
+    setupUI();
+    loadFromJson();
+    refreshMovieList();
 }
 
 MainWindow::~MainWindow()
@@ -482,23 +487,13 @@ void MainWindow::onEditMovieClicked()
             movie->addGenre(genre);
         }
         
-        emit movieManager->dataChanged();
+        // Trigger UI update and save
         displayMovieDetails(movie);
         refreshMovieList();
+        saveToJson();  // Direct call - no emit needed
         
         QMessageBox::information(this, "Success", "Movie updated!");
     }
-}
-
-
-QString MainWindow::getSaveFilePath() const
-{
-    QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir dir(dataPath);
-    if (!dir.exists()) {
-        dir.mkpath(".");
-    }
-    return dataPath + "/movies.json";
 }
 
 void MainWindow::saveToJson()
@@ -518,16 +513,23 @@ void MainWindow::loadFromJson()
     QString filePath = getSaveFilePath();
     auto movies = JsonSerializer::loadMovies(filePath);
     
+    // CRITICAL: Disconnect auto-save during bulk load to avoid spam
+    disconnect(movieManager, &MovieManager::dataChanged,
+               this, &MainWindow::saveToJson);
+    
     if (movies.empty()) {
-        // First run - create sample data
         qDebug() << "No save file found, creating sample data";
         createSampleData();
-        saveToJson(); // Save samples
+        saveToJson(); // Only save once after creating all samples
     } else {
-        // Load from file
+        // Load all movies without triggering saves
         for (const auto& movie : movies) {
             movieManager->addMovie(movie);
         }
         statusBar()->showMessage(QString("Loaded %1 movies").arg(movies.size()), 3000);
     }
+    
+    // Reconnect auto-save AFTER load completes
+    connect(movieManager, &MovieManager::dataChanged,
+            this, &MainWindow::saveToJson);
 }
