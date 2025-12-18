@@ -10,6 +10,8 @@
 #include <QLineEdit>
 #include <QTextEdit>
 #include "moviemanager.h"
+#include "movieeditdialog.h"
+
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
