@@ -1,7 +1,10 @@
 #ifndef MOVIEMANAGER_H
 #define MOVIEMANAGER_H
 
+#include "media.h"
+
 #include <QAbstractListModel>
+#include <vector>
 
 class MovieManager : public QAbstractListModel
 {
@@ -11,8 +14,9 @@ public:
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
-private:
 
+private:
+    std::vector<Media> medias;
 };
 
 #endif // MOVIEMANAGER_H
