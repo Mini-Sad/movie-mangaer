@@ -6,8 +6,8 @@
 #include <chrono>
 #include <vector>
 
-Season::Season(int number, std::string name, std::chrono::year_month_day releaseDate)
-    : number(number), info(name, releaseDate), episodes()
+Season::Season(int number, std::string name)
+    : number(number), info(name), episodes()
 {
 
 }

@@ -6,8 +6,8 @@
 #include <chrono>
 #include <vector>
 
-Serie::Serie(std::string name, std::chrono::year_month_day releaseDate)
-    : Media::Media(name, releaseDate), seasons()
+Serie::Serie(std::string name)
+    : Media::Media(name), seasons()
 {
 
 }

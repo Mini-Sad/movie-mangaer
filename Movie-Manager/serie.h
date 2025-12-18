@@ -11,7 +11,7 @@
 class Serie : public Media
 {
 public:
-    Serie(std::string name, std::chrono::year_month_day releaseDate);
+    Serie(std::string name);
 
     void addSeason(Season newSeason);
     void removeSeason(Season seasonToRemove);

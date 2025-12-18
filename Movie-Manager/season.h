@@ -11,7 +11,7 @@
 class Season
 {
 public:
-    Season(int number, std::string name, std::chrono::year_month_day releaseDate);
+    Season(int number, std::string name);
 
 private:
     int number;

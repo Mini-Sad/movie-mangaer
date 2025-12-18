@@ -12,7 +12,7 @@
 class Episode
 {
 public:
-    Episode(int number, std::string name, std::chrono::year_month_day releaseDate);
+    Episode(int number, std::string name);
 
 private:
     int number;
