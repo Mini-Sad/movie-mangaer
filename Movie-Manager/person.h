@@ -8,9 +8,9 @@ class Person
 public:
     Person(std::string firstName, std::string lastName);
 
-    void setFirstName(std::string newName);
+    void changeFirstName(std::string newName);
 
-    void setLastName(std::string newName);
+    void changeLastName(std::string newName);
 
 private:
     std::string firstName;

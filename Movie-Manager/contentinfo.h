@@ -33,19 +33,19 @@ public:
      * Change the release date of the media
      * @param newDate the new release date
      */
-    void setReleaseDate(std::chrono::year_month_day newDate);
+    void changeReleaseDate(std::chrono::year_month_day newDate);
 
     /**
      * Change the user's view state of the media
      * @param newViewState the new view state
      */
-    void setViewState(ViewState newViewState);
+    void changeViewState(ViewState newViewState);
 
     /**
      * Change the description of the media
      * @param newDescription the new description
      */
-    void setDescription(std::string newDescription);
+    void changeDescription(std::string newDescription);
 
 private:
     /**

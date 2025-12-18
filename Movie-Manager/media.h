@@ -45,25 +45,25 @@ public:
      * Change the name of the media
      * @param newName the new name
      */
-    void setName(std::string newName);
+    void changeName(std::string newName);
 
     /**
      * Change the release date of the media
      * @param newDate the new release date
      */
-    void setReleaseDate(std::chrono::year_month_day newDate);
+    void changeReleaseDate(std::chrono::year_month_day newDate);
 
     /**
      * Change the user's view state of the media
      * @param newViewState the new view state
      */
-    void setViewState(ViewState newViewState);
+    void changeViewState(ViewState newViewState);
 
     /**
      * Change the description of the media
      * @param newDescription the new description
      */
-    void setDescription(std::string newDescription);
+    void changeDescription(std::string newDescription);
 
     // Methods on the user's review of a media
 
@@ -71,7 +71,7 @@ public:
      * Change the user rating on a media
      * @param newRating the new rating
      */
-    void setRating(int newRating);
+    void changeRating(int newRating);
 
     /**
      * Unset the user rating on a media
@@ -82,7 +82,7 @@ public:
      * Change the user comment on a media
      * @param newComment the new comment
      */
-    void setComment(std::string newComment);
+    void changeComment(std::string newComment);
 
     // Methods on the genres of a media
 

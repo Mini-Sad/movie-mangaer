@@ -18,7 +18,7 @@ public:
      * Change the user rating
      * @param newRating the new rating
      */
-    void setRating(int newRating);
+    void changeRating(int newRating);
 
     /**
      * Reset the user rating
@@ -29,7 +29,7 @@ public:
      * Change the user comment
      * @param newComment the new comment
      */
-    void setComment(std::string newComment);
+    void changeComment(std::string newComment);
 
 private:
     /**
