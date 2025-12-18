@@ -73,7 +73,7 @@ void MainWindow::setupUI()
     genresLabel = new QLabel("-", this);
     genresLabel->setWordWrap(true);
 
-    // fix for genres display problem
+    // fix for comment display problem
     commentLabel = new QLabel("-", this);
     commentLabel->setWordWrap(true);
     commentLabel->setStyleSheet("font-style: italic; color: #aaaaaa");
@@ -116,10 +116,6 @@ void MainWindow::setupUI()
 
     buttonLayout->addStretch();
     buttonLayout->addWidget(editButton);
-    buttonLayout->addWidget(deleteButton);
-    rightLayout->addLayout(buttonLayout);
-
-    buttonLayout->addStretch();
     buttonLayout->addWidget(deleteButton);
     rightLayout->addLayout(buttonLayout);
     
@@ -384,10 +380,6 @@ void MainWindow::displayMovieDetails(std::shared_ptr<Movie> movie)
     }
     genresLabel->setText(genreNames.join(", "));
 
-    // DEBUG: Print what we're displaying
-    qDebug() << "Displaying genres:" << genreNames.join(", ");
-    qDebug() << "Total genres in movie:" << movie->getGenres().size();
-
     // Personal comment
     QString comment = QString::fromStdString(movie->getComment());
     if (comment.isEmpty()) {
@@ -462,12 +454,6 @@ void MainWindow::onEditMovieClicked()
     if (dialog.exec() == QDialog::Accepted) {
         auto updatedMovie = dialog.getMovie();
         
-        // DEBUG: Print genres before update
-        qDebug() << "BEFORE UPDATE - Genres count:" << movie->getGenres().size();
-        for (auto g : movie->getGenres()) {
-            qDebug() << "  Genre:" << static_cast<int>(g);
-        }
-        
         // Update basic properties
         movie->setName(updatedMovie->getName());
         movie->setReleaseDate(updatedMovie->getReleaseDate());
@@ -484,22 +470,13 @@ void MainWindow::onEditMovieClicked()
         
         // Clear genres properly
         std::vector<Genre> oldGenres(movie->getGenres().begin(), movie->getGenres().end());
-        qDebug() << "Clearing" << oldGenres.size() << "genres";
         for (auto genre : oldGenres) {
             movie->removeGenre(genre);
         }
         
         // Add new genres
-        qDebug() << "UPDATED MOVIE - Genres to add:" << updatedMovie->getGenres().size();
         for (auto genre : updatedMovie->getGenres()) {
-            qDebug() << "  Adding genre:" << static_cast<int>(genre);
             movie->addGenre(genre);
-        }
-        
-        // DEBUG: Print genres after update
-        qDebug() << "AFTER UPDATE - Genres count:" << movie->getGenres().size();
-        for (auto g : movie->getGenres()) {
-            qDebug() << "  Genre:" << static_cast<int>(g);
         }
         
         emit movieManager->dataChanged();
