@@ -72,7 +72,12 @@ void MainWindow::setupUI()
     viewStateLabel = new QLabel("-", this);
     genresLabel = new QLabel("-", this);
     genresLabel->setWordWrap(true);
-    
+
+    // fix for genres display problem
+    commentLabel = new QLabel("-", this);
+    commentLabel->setWordWrap(true);
+    commentLabel->setStyleSheet("font-style: italic; color: #aaaaaa");
+
     actorsLabel = new QLabel("-", this);
     actorsLabel->setWordWrap(true);
     
@@ -349,23 +354,50 @@ void MainWindow::displayMovieDetails(std::shared_ptr<Movie> movie)
             viewStateLabel->setText("None");
     }
     
-    // Genres
+    // Genres - COMPLETE MAP
     QStringList genreNames;
-    auto genreMap = QMap<Genre, QString>{
-        {Genre::ACTION, "Action"}, {Genre::SCIFI, "Sci-Fi"},
-        {Genre::THRILLER, "Thriller"}, {Genre::DRAMA, "Drama"},
-        {Genre::COMEDY, "Comedy"}, {Genre::HORROR, "Horror"},
-        {Genre::WAR, "War"}, {Genre::HISTORY, "History"},
-        {Genre::ADVENTURE, "Adventure"}, {Genre::CRIME, "Crime"}
-    };
-    
+    QMap<Genre, QString> genreMap;
+    genreMap[Genre::ACTION] = "Action";
+    genreMap[Genre::ADVENTURE] = "Adventure";
+    genreMap[Genre::ANIMATION] = "Animation";
+    genreMap[Genre::COMEDY] = "Comedy";
+    genreMap[Genre::CRIME] = "Crime";
+    genreMap[Genre::DOCUMENTARY] = "Documentary";
+    genreMap[Genre::DRAMA] = "Drama";
+    genreMap[Genre::FAMILY] = "Family";
+    genreMap[Genre::FANTASY] = "Fantasy";
+    genreMap[Genre::HISTORY] = "History";
+    genreMap[Genre::HORROR] = "Horror";
+    genreMap[Genre::MUSICAL] = "Musical";
+    genreMap[Genre::MYSTERY] = "Mystery";
+    genreMap[Genre::ROMANCE] = "Romance";
+    genreMap[Genre::SCIFI] = "Sci-Fi";
+    genreMap[Genre::TV_MOVIE] = "TV Movie";
+    genreMap[Genre::THRILLER] = "Thriller";
+    genreMap[Genre::WAR] = "War";
+    genreMap[Genre::WESTERN] = "Western";
+
     for (auto genre : movie->getGenres()) {
         if (genreMap.contains(genre)) {
             genreNames << genreMap[genre];
         }
     }
     genresLabel->setText(genreNames.join(", "));
-    
+
+    // DEBUG: Print what we're displaying
+    qDebug() << "Displaying genres:" << genreNames.join(", ");
+    qDebug() << "Total genres in movie:" << movie->getGenres().size();
+
+    // Personal comment
+    QString comment = QString::fromStdString(movie->getComment());
+    if (comment.isEmpty()) {
+        commentLabel->setText("(No comment)");
+        commentLabel->setStyleSheet("font-style: italic; color: #666666;");
+    } else {
+        commentLabel->setText(comment);
+        commentLabel->setStyleSheet("font-style: italic; color: #aaaaaa;");
+    }
+
     // Actors
     QStringList actorNames;
     for (const auto& actor : movie->getActors()) {
@@ -391,6 +423,7 @@ void MainWindow::clearDetailsPanel()
     ratingLabel->setText("-");
     viewStateLabel->setText("-");
     genresLabel->setText("-");
+    commentLabel->setText("-"); //
     actorsLabel->setText("-");
     directorsLabel->setText("-");
     descriptionTextEdit->clear();
@@ -429,32 +462,49 @@ void MainWindow::onEditMovieClicked()
     if (dialog.exec() == QDialog::Accepted) {
         auto updatedMovie = dialog.getMovie();
         
-        // Update the existing movie object
+        // DEBUG: Print genres before update
+        qDebug() << "BEFORE UPDATE - Genres count:" << movie->getGenres().size();
+        for (auto g : movie->getGenres()) {
+            qDebug() << "  Genre:" << static_cast<int>(g);
+        }
+        
+        // Update basic properties
         movie->setName(updatedMovie->getName());
         movie->setReleaseDate(updatedMovie->getReleaseDate());
         movie->setDescription(updatedMovie->getDescription());
         movie->setComment(updatedMovie->getComment());
         movie->setViewState(updatedMovie->getViewState());
         
+        // Update rating
         if (updatedMovie->getRating().has_value()) {
             movie->setRating(updatedMovie->getRating().value());
         } else {
             movie->removeRating();
         }
         
-        // Clear and re-add genres
-        for (auto genre : movie->getGenres()) {
+        // Clear genres properly
+        std::vector<Genre> oldGenres(movie->getGenres().begin(), movie->getGenres().end());
+        qDebug() << "Clearing" << oldGenres.size() << "genres";
+        for (auto genre : oldGenres) {
             movie->removeGenre(genre);
         }
+        
+        // Add new genres
+        qDebug() << "UPDATED MOVIE - Genres to add:" << updatedMovie->getGenres().size();
         for (auto genre : updatedMovie->getGenres()) {
+            qDebug() << "  Adding genre:" << static_cast<int>(genre);
             movie->addGenre(genre);
         }
         
-        // Update actors/directors (simplified - clear and re-add)
-        // Note: In production, you'd preserve shared_ptr references
+        // DEBUG: Print genres after update
+        qDebug() << "AFTER UPDATE - Genres count:" << movie->getGenres().size();
+        for (auto g : movie->getGenres()) {
+            qDebug() << "  Genre:" << static_cast<int>(g);
+        }
         
-        movieManager->dataChanged(); // Trigger refresh
+        emit movieManager->dataChanged();
         displayMovieDetails(movie);
+        refreshMovieList();
         
         QMessageBox::information(this, "Success", "Movie updated!");
     }

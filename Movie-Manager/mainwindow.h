@@ -99,6 +99,7 @@ private:
     QLabel *ratingLabel;
     QLabel *viewStateLabel;
     QLabel *genresLabel;
+    QLabel *commentLabel;
     QTextEdit *descriptionTextEdit;
     QLabel *actorsLabel;
     QLabel *directorsLabel;
