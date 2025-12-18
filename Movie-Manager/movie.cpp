@@ -6,8 +6,8 @@
 #include <chrono>
 #include <vector>
 
-Movie::Movie(std::string name, std::chrono::year_month_day releaseDate)
-    : Media::Media(name, releaseDate), actors(), directors(), cameo()
+Movie::Movie(std::string name)
+    : Media::Media(name), actors(), directors(), cameo()
 {
 
 }

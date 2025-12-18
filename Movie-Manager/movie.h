@@ -11,7 +11,7 @@
 class Movie : public Media
 {
 public:
-    Movie(std::string name, std::chrono::year_month_day releaseDate);
+    Movie(std::string name);
 
     void addActor(Person newActor);
     void removeActor(Person actorToRemove);
