@@ -36,9 +36,8 @@ public:
     /**
      * Valued constructor
      * @param name the name of the media
-     * @param releaseDate the release date of the media
      */
-    Media(std::string name, std::chrono::year_month_day releaseDate);
+    Media(std::string name);
 
     // Methods on a media's info
 

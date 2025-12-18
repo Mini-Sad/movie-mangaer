@@ -6,8 +6,8 @@
 #include <chrono>
 #include <set>
 
-Media::Media(std::string name, std::chrono::year_month_day releaseDate)
-    : info(name, releaseDate), review(), genres(), tags()
+Media::Media(std::string name)
+    : info(name), review(), genres(), tags()
 {
 
 }
