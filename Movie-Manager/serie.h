@@ -5,8 +5,8 @@
 #include "season.h"
 
 #include <string>
-#include <chrono> // for the release date
 #include <vector>
+#include <memory>
 
 class Serie : public Media
 {
@@ -15,8 +15,9 @@ public:
 
     void addSeason(Season newSeason);
     void removeSeason(Season seasonToRemove);
+
 private:
-    std::vector<Season> seasons;
+    std::vector<std::unique_ptr<Season>> seasons;
 };
 
 #endif // SERIE_H

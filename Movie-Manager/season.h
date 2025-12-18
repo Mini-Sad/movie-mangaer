@@ -5,18 +5,21 @@
 #include "episode.h"
 
 #include <string>
-#include <chrono>
 #include <vector>
+#include <memory>
 
 class Season
 {
 public:
     Season(int number, std::string name);
 
+    void addEpisode(std::string name);
+    void removeEpisode(std::string name);
+
 private:
     int number;
     ContentInfo info;
-    std::vector<Episode> episodes;
+    std::vector<std::unique_ptr<Episode>> episodes;
 };
 
 #endif // SEASON_H

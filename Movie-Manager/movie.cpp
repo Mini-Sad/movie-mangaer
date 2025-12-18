@@ -7,7 +7,7 @@
 #include <vector>
 
 Movie::Movie(std::string name)
-    : Media::Media(name), actors(), directors(), cameo()
+    : Media::Media(name), actors(), directors(), cameos()
 {
 
 }

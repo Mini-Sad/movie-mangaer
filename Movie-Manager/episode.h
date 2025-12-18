@@ -6,7 +6,6 @@
 #include "person.h"
 
 #include <string>
-#include <chrono>
 #include <vector>
 
 class Episode
@@ -18,9 +17,9 @@ private:
     int number;
     ContentInfo info;
     UserReview review;
-    std::vector<Person> actors; // TODO : liste de pointeur (shared_ptr ptet) pour économie de mémoire
-    std::vector<Person> directors; // same
-    std::vector<Person> cameo; // same
+    std::vector<Person*> actors;
+    std::vector<Person*> directors;
+    std::vector<Person*> cameo;
 };
 
 #endif // EPISODE_H
