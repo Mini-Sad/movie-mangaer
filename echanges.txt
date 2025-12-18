@@ -1,0 +1,6 @@
+r:  supprimer PersonManager : on manip les personnes dans la facade
+    utilisation de vector pour ceux qui dont l'ordre est important 
+    utilisation de set si osef de l'ordre et on veut pas de doublons
+    j'ai def que les setters, je sais pas quels getters seront utile
+
+
