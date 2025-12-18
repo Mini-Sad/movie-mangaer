@@ -5,7 +5,7 @@
 #include "userreview.h"
 
 #include <string>
-#include <chrono> // for the release date
+#include <chrono>
 #include <set>
 
 enum class Genre {
@@ -33,104 +33,48 @@ enum class Genre {
 class Media
 {
 public:
-    /**
-     * Valued constructor
-     * @param name the name of the media
-     * @param releaseDate the release date of the media
-     */
-    Media(std::string name, std::chrono::year_month_day releaseDate);
+    Media(const std::string& name, std::chrono::year_month_day releaseDate);
+    virtual ~Media() = default; // Virtual destructor for polymorphism
 
-    // Methods on a media's info
+    // Getters - ContentInfo forwarding
+    const std::string& getName() const;
+    std::chrono::year_month_day getReleaseDate() const;
+    ViewState getViewState() const;
+    const std::string& getDescription() const;
 
-    /**
-     * Change the name of the media
-     * @param newName the new name
-     */
-    void setName(std::string newName);
+    // Getters - UserReview forwarding
+    std::optional<int> getRating() const;
+    const std::string& getComment() const;
 
-    /**
-     * Change the release date of the media
-     * @param newDate the new release date
-     */
+    // Getters - Direct access
+    const std::set<Genre>& getGenres() const { return genres; }
+    const std::set<std::string>& getTags() const { return tags; }
+
+    // Setters - ContentInfo
+    void setName(const std::string& newName);
     void setReleaseDate(std::chrono::year_month_day newDate);
-
-    /**
-     * Change the user's view state of the media
-     * @param newViewState the new view state
-     */
     void setViewState(ViewState newViewState);
+    void setDescription(const std::string& newDescription);
 
-    /**
-     * Change the description of the media
-     * @param newDescription the new description
-     */
-    void setDescription(std::string newDescription);
-
-    // Methods on the user's review of a media
-
-    /**
-     * Change the user rating on a media
-     * @param newRating the new rating
-     */
+    // Setters - UserReview
     void setRating(int newRating);
+    void removeRating();
+    void setComment(const std::string& newComment);
 
-    /**
-     * Unset the user rating on a media
-     */
-    void removeRating(void);
-
-    /**
-     * Change the user comment on a media
-     * @param newComment the new comment
-     */
-    void setComment(std::string newComment);
-
-    // Methods on the genres of a media
-
-    /**
-     * Add a genre to a media
-     * @param genre the genre to add
-     */
+    // Genre management
     void addGenre(Genre newGenre);
-
-    /**
-     * Remove a genre from a media
-     * @param genreToRemove the genre to remove
-     */
     void removeGenre(Genre genreToRemove);
+    bool hasGenre(Genre genre) const;
 
-    // Methods on the tags of a media
+    // Tag management
+    void addTag(const std::string& newTag);
+    void removeTag(const std::string& tagToRemove);
+    bool hasTag(const std::string& tag) const;
 
-    /**
-     * Add a tag to a media
-     * @param newTag the tag to add
-     */
-    void addTag(std::string newTag);
-
-    /**
-     * Remove a tag from a media
-     * @param tagToRemove the tag to remove
-     */
-    void removeTag(std::string tagToRemove);
 protected:
-    /**
-     * The media's info
-     */
     ContentInfo info;
-
-    /**
-     * The user's review on a media
-     */
     UserReview review;
-
-    /**
-     * The different genres of a media
-     */
     std::set<Genre> genres;
-
-    /**
-     * The user's tags on a media
-     */
     std::set<std::string> tags;
 };
 

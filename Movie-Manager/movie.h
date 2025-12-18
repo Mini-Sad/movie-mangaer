@@ -7,24 +7,34 @@
 #include <string>
 #include <chrono>
 #include <vector>
+#include <memory>
 
 class Movie : public Media
 {
 public:
-    Movie(std::string name, std::chrono::year_month_day releaseDate);
+    Movie(const std::string& name, std::chrono::year_month_day releaseDate);
 
-    void addActor(Person newActor);
-    void removeActor(Person actorToRemove);
+    // Getters
+    const std::vector<PersonPtr>& getActors() const { return actors; }
+    const std::vector<PersonPtr>& getDirectors() const { return directors; }
+    const std::vector<PersonPtr>& getCameos() const { return cameos; }
 
-    void addDirector(Person newDirector);
-    void removeDirector(Person directorToRemove);
+    // Actor management
+    void addActor(PersonPtr newActor);
+    void removeActor(PersonPtr actorToRemove);
 
-    void addCameo(Person newCameo);
-    void removeCameo(Person cameoToRemove);
+    // Director management
+    void addDirector(PersonPtr newDirector);
+    void removeDirector(PersonPtr directorToRemove);
+
+    // Cameo management
+    void addCameo(PersonPtr newCameo);
+    void removeCameo(PersonPtr cameoToRemove);
+
 private:
-    std::vector<Person> actors; // TODO liste de vecteur puisq'une personne peut se retrouver dans plusieurs média
-    std::vector<Person> directors;
-    std::vector<Person> cameo;
+    std::vector<PersonPtr> actors;
+    std::vector<PersonPtr> directors;
+    std::vector<PersonPtr> cameos;
 };
 
 #endif // MOVIE_H

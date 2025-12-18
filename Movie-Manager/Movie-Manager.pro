@@ -36,6 +36,9 @@ HEADERS += \
 FORMS += \
     mainwindow.ui
 
+# Enable all warnings
+QMAKE_CXXFLAGS += -Wall -Wextra
+
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin

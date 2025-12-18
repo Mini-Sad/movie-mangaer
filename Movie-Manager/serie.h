@@ -4,17 +4,21 @@
 #include "media.h"
 #include "season.h"
 
-#include <string>
-#include <chrono> // for the release date
 #include <vector>
 
 class Serie : public Media
 {
 public:
-    Serie(std::string name, std::chrono::year_month_day releaseDate);
+    Serie(const std::string& name, std::chrono::year_month_day releaseDate);
 
-    void addSeason(Season newSeason);
-    void removeSeason(Season seasonToRemove);
+    // Getters
+    const std::vector<Season>& getSeasons() const { return seasons; }
+    int getSeasonCount() const { return static_cast<int>(seasons.size()); }
+
+    // Season management
+    void addSeason(const Season& newSeason);
+    void removeSeason(int seasonNumber); // Remove by number, not object
+
 private:
     std::vector<Season> seasons;
 };
