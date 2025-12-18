@@ -15,6 +15,7 @@ SOURCES += \
     mainwindow.cpp \
     media.cpp \
     movie.cpp \
+    movieeditdialog.cpp \
     moviemanager.cpp \
     person.cpp \
     season.cpp \
@@ -27,6 +28,7 @@ HEADERS += \
     mainwindow.h \
     media.h \
     movie.h \
+    movieeditdialog.h \
     moviemanager.h \
     person.h \
     season.h \

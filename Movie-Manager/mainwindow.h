@@ -53,6 +53,9 @@ private slots:
      */
     void refreshMovieList();
 
+    void onEditMovieClicked();
+
+
 private:
     /**
      * @brief Setup all UI widgets
@@ -103,6 +106,9 @@ private:
     
     // Central widget
     QWidget *centralWidget;
+
+    QPushButton *editButton;
+
 };
 
 #endif // MAINWINDOW_H

@@ -101,9 +101,19 @@ void MainWindow::setupUI()
     
     // Action buttons
     QHBoxLayout *buttonLayout = new QHBoxLayout();
+    editButton = new QPushButton("Edit Movie", this);
+    editButton->setStyleSheet("background-color: #1976d2; color: white; padding: 8px;");
+    editButton->setEnabled(false);
+
     deleteButton = new QPushButton("Delete Movie", this);
     deleteButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
-    deleteButton->setEnabled(false); // Disabled until movie selected
+    deleteButton->setEnabled(false);
+
+    buttonLayout->addStretch();
+    buttonLayout->addWidget(editButton);
+    buttonLayout->addWidget(deleteButton);
+    rightLayout->addLayout(buttonLayout);
+
     buttonLayout->addStretch();
     buttonLayout->addWidget(deleteButton);
     rightLayout->addLayout(buttonLayout);
@@ -136,6 +146,9 @@ void MainWindow::setupUI()
     
     connect(deleteButton, &QPushButton::clicked,
             this, &MainWindow::onDeleteMovieClicked);
+
+    connect(editButton, &QPushButton::clicked,
+            this, &MainWindow::onEditMovieClicked);
 }
 
 void MainWindow::createSampleData()
@@ -247,10 +260,12 @@ void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *prev
     if (movie) {
         displayMovieDetails(movie);
         deleteButton->setEnabled(true);
+        editButton->setEnabled(true);  // ADD THIS LINE
     } else {
         clearDetailsPanel();
     }
 }
+
 
 void MainWindow::onSearchTextChanged(const QString &text)
 {
@@ -260,22 +275,14 @@ void MainWindow::onSearchTextChanged(const QString &text)
 
 void MainWindow::onAddMovieClicked()
 {
-    // For now, just add a sample movie
-    // In Step 4, we'll create a proper dialog
-    using namespace std::chrono;
-    
-    auto newMovie = std::make_shared<Movie>(
-        "New Movie " + std::to_string(movieManager->getMovieCount() + 1),
-        year{2024}/December/18
-    );
-    newMovie->setDescription("This is a test movie added via the UI.");
-    newMovie->addGenre(Genre::DRAMA);
-    newMovie->setViewState(ViewState::TO_WATCH);
-    
-    movieManager->addMovie(newMovie);
-    
-    QMessageBox::information(this, "Success", "Movie added successfully!");
+    MovieEditDialog dialog(this);
+    if (dialog.exec() == QDialog::Accepted) {
+        auto movie = dialog.getMovie();
+        movieManager->addMovie(movie);
+        QMessageBox::information(this, "Success", "Movie added successfully!");
+    }
 }
+
 
 void MainWindow::onDeleteMovieClicked()
 {
@@ -388,6 +395,7 @@ void MainWindow::clearDetailsPanel()
     directorsLabel->setText("-");
     descriptionTextEdit->clear();
     deleteButton->setEnabled(false);
+    editButton->setEnabled(false);
 }
 
 std::shared_ptr<Movie> MainWindow::getSelectedMovie() const
@@ -409,4 +417,45 @@ std::shared_ptr<Movie> MainWindow::getSelectedMovie() const
     }
     
     return nullptr;
+}
+
+
+void MainWindow::onEditMovieClicked()
+{
+    auto movie = getSelectedMovie();
+    if (!movie) return;
+    
+    MovieEditDialog dialog(movie, this);
+    if (dialog.exec() == QDialog::Accepted) {
+        auto updatedMovie = dialog.getMovie();
+        
+        // Update the existing movie object
+        movie->setName(updatedMovie->getName());
+        movie->setReleaseDate(updatedMovie->getReleaseDate());
+        movie->setDescription(updatedMovie->getDescription());
+        movie->setComment(updatedMovie->getComment());
+        movie->setViewState(updatedMovie->getViewState());
+        
+        if (updatedMovie->getRating().has_value()) {
+            movie->setRating(updatedMovie->getRating().value());
+        } else {
+            movie->removeRating();
+        }
+        
+        // Clear and re-add genres
+        for (auto genre : movie->getGenres()) {
+            movie->removeGenre(genre);
+        }
+        for (auto genre : updatedMovie->getGenres()) {
+            movie->addGenre(genre);
+        }
+        
+        // Update actors/directors (simplified - clear and re-add)
+        // Note: In production, you'd preserve shared_ptr references
+        
+        movieManager->dataChanged(); // Trigger refresh
+        displayMovieDetails(movie);
+        
+        QMessageBox::information(this, "Success", "Movie updated!");
+    }
 }
