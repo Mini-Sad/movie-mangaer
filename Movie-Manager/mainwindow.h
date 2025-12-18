@@ -2,6 +2,14 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QListWidget>
+#include <QLabel>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QTextEdit>
+#include "moviemanager.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -15,7 +23,84 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+private slots:
+    /**
+     * @brief Called when user clicks on a movie in the list
+     * @param current Currently selected item
+     */
+    void onMovieSelected(QListWidgetItem *current, QListWidgetItem *previous);
+    
+    /**
+     * @brief Called when search text changes
+     * @param text Current search query
+     */
+    void onSearchTextChanged(const QString &text);
+    
+    /**
+     * @brief Called when Add Movie button clicked
+     */
+    void onAddMovieClicked();
+    
+    /**
+     * @brief Called when Delete button clicked
+     */
+    void onDeleteMovieClicked();
+    
+    /**
+     * @brief Refresh movie list (after add/delete/search)
+     */
+    void refreshMovieList();
+
+private:
+    /**
+     * @brief Setup all UI widgets
+     */
+    void setupUI();
+    
+    /**
+     * @brief Create sample movies for testing
+     */
+    void createSampleData();
+    
+    /**
+     * @brief Display selected movie details in right panel
+     * @param movie Movie to display
+     */
+    void displayMovieDetails(std::shared_ptr<Movie> movie);
+    
+    /**
+     * @brief Clear the details panel
+     */
+    void clearDetailsPanel();
+    
+    /**
+     * @brief Get currently selected movie
+     * @return Shared pointer to movie, or nullptr if none selected
+     */
+    std::shared_ptr<Movie> getSelectedMovie() const;
+
 private:
     Ui::MainWindow *ui;
+    MovieManager *movieManager;
+    
+    // Left panel widgets
+    QListWidget *movieListWidget;
+    QLineEdit *searchLineEdit;
+    QPushButton *addMovieButton;
+    
+    // Right panel widgets
+    QLabel *titleLabel;
+    QLabel *releaseDateLabel;
+    QLabel *ratingLabel;
+    QLabel *viewStateLabel;
+    QLabel *genresLabel;
+    QTextEdit *descriptionTextEdit;
+    QLabel *actorsLabel;
+    QLabel *directorsLabel;
+    QPushButton *deleteButton;
+    
+    // Central widget
+    QWidget *centralWidget;
 };
+
 #endif // MAINWINDOW_H
