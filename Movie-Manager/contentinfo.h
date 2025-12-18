@@ -19,18 +19,15 @@ class ContentInfo
 public:
     /**
      * Valued constructor
-     * @param name the name of the media, must be provided
-     * @param releaseDate the release date of the media, must be provided
-     * @param viewState the user's viewing state of the media, by default NONE
-     * @param description a description of the media, by default the empty string
+     * @param name the name of the media
      */
-    ContentInfo(std::string name, std::chrono::year_month_day releaseDate, ViewState viewState = ViewState::NONE, std::string description = "");
+    ContentInfo(std::string name);
 
     /**
      * Change the name of the media
      * @param newName the new name
      */
-    void setName(std::string newName);
+    void changeName(std::string newName);
 
     /**
      * Change the release date of the media
