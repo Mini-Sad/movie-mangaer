@@ -5,6 +5,7 @@
 
 #include <QAbstractListModel>
 #include <vector>
+#include <memory>
 
 class MovieManager : public QAbstractListModel
 {
@@ -16,7 +17,7 @@ public:
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
 
 private:
-    std::vector<Media> medias;
+    std::vector<std::unique_ptr<Media>> medias;
 };
 
 #endif // MOVIEMANAGER_H
