@@ -11,6 +11,7 @@ CONFIG += c++20
 SOURCES += \
     contentinfo.cpp \
     episode.cpp \
+    jsonserializer.cpp \
     main.cpp \
     mainwindow.cpp \
     media.cpp \
@@ -25,6 +26,7 @@ SOURCES += \
 HEADERS += \
     contentinfo.h \
     episode.h \
+    jsonserializer.h \
     mainwindow.h \
     media.h \
     movie.h \

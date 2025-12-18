@@ -1,0 +1,60 @@
+#ifndef JSONSERIALIZER_H
+#define JSONSERIALIZER_H
+
+#include <QString>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <vector>
+#include <memory>
+#include "movie.h"
+#include "person.h"
+
+/**
+ * @brief Handles JSON serialization/deserialization for movies and persons
+ */
+class JsonSerializer
+{
+public:
+    /**
+     * @brief Save movies to JSON file
+     * @param movies Vector of movies to save
+     * @param filePath Path to JSON file
+     * @return true if successful
+     */
+    static bool saveMovies(const std::vector<std::shared_ptr<Movie>>& movies, 
+                          const QString& filePath);
+    
+    /**
+     * @brief Load movies from JSON file
+     * @param filePath Path to JSON file
+     * @return Vector of loaded movies (empty if failed)
+     */
+    static std::vector<std::shared_ptr<Movie>> loadMovies(const QString& filePath);
+
+private:
+    // Convert movie to JSON
+    static QJsonObject movieToJson(const std::shared_ptr<Movie>& movie);
+    
+    // Convert JSON to movie
+    static std::shared_ptr<Movie> jsonToMovie(const QJsonObject& json);
+    
+    // Convert person to JSON
+    static QJsonObject personToJson(const PersonPtr& person);
+    
+    // Convert JSON to person
+    static PersonPtr jsonToPerson(const QJsonObject& json);
+    
+    // Convert Genre enum to string
+    static QString genreToString(Genre genre);
+    
+    // Convert string to Genre enum
+    static Genre stringToGenre(const QString& str);
+    
+    // Convert ViewState enum to string
+    static QString viewStateToString(ViewState state);
+    
+    // Convert string to ViewState enum
+    static ViewState stringToViewState(const QString& str);
+};
+
+#endif // JSONSERIALIZER_H

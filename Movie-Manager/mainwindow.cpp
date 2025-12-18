@@ -5,6 +5,8 @@
 #include <QFormLayout>
 #include <QMessageBox>
 #include <QDebug>
+#include <QDir> // for dir oper
+#include <QStandardPaths> // for data loc
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -16,7 +18,8 @@ MainWindow::MainWindow(QWidget *parent)
     resize(1000, 600);
     
     setupUI();
-    createSampleData();
+    // createSampleData();
+    loadFromJson(); // Load saved movies on startup
     refreshMovieList();
     
     // Connect MovieManager signals
@@ -484,5 +487,47 @@ void MainWindow::onEditMovieClicked()
         refreshMovieList();
         
         QMessageBox::information(this, "Success", "Movie updated!");
+    }
+}
+
+
+QString MainWindow::getSaveFilePath() const
+{
+    QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir dir(dataPath);
+    if (!dir.exists()) {
+        dir.mkpath(".");
+    }
+    return dataPath + "/movies.json";
+}
+
+void MainWindow::saveToJson()
+{
+    QString filePath = getSaveFilePath();
+    bool success = JsonSerializer::saveMovies(movieManager->getAllMovies(), filePath);
+    
+    if (success) {
+        statusBar()->showMessage("Movies saved", 2000);
+    } else {
+        statusBar()->showMessage("Failed to save movies", 3000);
+    }
+}
+
+void MainWindow::loadFromJson()
+{
+    QString filePath = getSaveFilePath();
+    auto movies = JsonSerializer::loadMovies(filePath);
+    
+    if (movies.empty()) {
+        // First run - create sample data
+        qDebug() << "No save file found, creating sample data";
+        createSampleData();
+        saveToJson(); // Save samples
+    } else {
+        // Load from file
+        for (const auto& movie : movies) {
+            movieManager->addMovie(movie);
+        }
+        statusBar()->showMessage(QString("Loaded %1 movies").arg(movies.size()), 3000);
     }
 }

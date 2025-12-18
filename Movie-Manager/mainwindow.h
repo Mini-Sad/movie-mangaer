@@ -9,9 +9,10 @@
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QTextEdit>
+#include <QStandardPaths>
 #include "moviemanager.h"
 #include "movieeditdialog.h"
-
+#include "jsonserializer.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -84,6 +85,22 @@ private:
      */
     std::shared_ptr<Movie> getSelectedMovie() const;
 
+    /**
+     * @brief Get path to JSON save file
+     */
+    QString getSaveFilePath() const;
+    
+    /**
+     * @brief Save all movies to JSON
+     */
+    void saveToJson();
+    
+    /**
+     * @brief Load movies from JSON
+     */
+    void loadFromJson();
+
+    
 private:
     Ui::MainWindow *ui;
     MovieManager *movieManager;
