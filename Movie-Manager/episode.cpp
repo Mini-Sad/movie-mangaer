@@ -8,7 +8,7 @@
 #include <vector>
 
 Episode::Episode(int number, std::string name)
-    : number(number), info(name), review(), actors(), directors(), cameo()
+    : number(number), info(name), review(), cameos()
 {
 
 }

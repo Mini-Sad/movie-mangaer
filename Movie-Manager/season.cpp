@@ -7,7 +7,7 @@
 #include <vector>
 
 Season::Season(int number, std::string name)
-    : number(number), info(name), episodes()
+    : number(number), info(name), actors(), directors(), episodes()
 {
 
 }
