@@ -22,37 +22,37 @@ public:
      * Add an actor to the list of actors
      * @param newActor the new actor to add
      */
-    void addActor(Person newActor);
+    void addActor(Person &newActor);
 
     /**
      * Remove an actor from the list of actors
      * @param actorToRemove the actor to remove
      */
-    void removeActor(Person actorToRemove);
+    void removeActor(Person &actorToRemove);
 
     /**
      * Add a director to the list of directors
      * @param newDirector the new director to add
      */
-    void addDirector(Person newDirector);
+    void addDirector(Person &newDirector);
 
     /**
      * Remove an director from the list of directors
      * @param directorToRemove the director to remove
      */
-    void removeDirector(Person directorToRemove);
+    void removeDirector(Person &directorToRemove);
 
     /**
      * Add a cameo to the list of cameos
      * @param newCameo the new cameo to add
      */
-    void addCameo(Person newCameo);
+    void addCameo(Person &newCameo);
 
     /**
      * Remove a cameo from the list of cameos
      * @param cameoToRemove the cameo to remove
      */
-    void removeCameo(Person cameoToRemove);
+    void removeCameo(Person &cameoToRemove);
 
 private:
     /**
