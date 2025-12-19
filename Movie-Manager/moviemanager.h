@@ -2,6 +2,7 @@
 #define MOVIEMANAGER_H
 
 #include "media.h"
+#include "person.h"
 
 #include <QAbstractListModel>
 #include <vector>
@@ -18,6 +19,7 @@ public:
 
 private:
     std::vector<std::unique_ptr<Media>> medias;
+    std::vector<std::unique_ptr<Person>> people;
 };
 
 #endif // MOVIEMANAGER_H
