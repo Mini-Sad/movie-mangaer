@@ -1,4 +1,9 @@
 #include "moviemanager.h"
+#include "media.h"
+
+#include <QAbstractListModel>
+#include <vector>
+#include <memory>
 
 MovieManager::MovieManager(QObject *parent)
     : QAbstractListModel(parent)
