@@ -14,6 +14,8 @@ public:
      */
     UserReview(std::optional<int> rating = std::nullopt, std::string comment = "");
 
+    // Methods on the user's rating
+
     /**
      * Change the user rating
      * @param newRating the new rating
@@ -24,6 +26,8 @@ public:
      * Reset the user rating
      */
     void removeRating(void);
+
+    // Methods on the user's comment
 
     /**
      * Change the user comment
