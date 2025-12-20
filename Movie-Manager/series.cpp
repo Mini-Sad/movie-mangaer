@@ -1,4 +1,4 @@
-#include "serie.h"
+#include "series.h"
 #include "media.h"
 #include "season.h"
 
@@ -6,7 +6,7 @@
 #include <chrono>
 #include <vector>
 
-Serie::Serie(std::string name)
+Series::Series(std::string name)
     : Media::Media(name), seasons()
 {
 

@@ -18,7 +18,7 @@ SOURCES += \
     moviemanager.cpp \
     person.cpp \
     season.cpp \
-    serie.cpp \
+    series.cpp \
     userreview.cpp
 
 HEADERS += \
@@ -30,7 +30,7 @@ HEADERS += \
     moviemanager.h \
     person.h \
     season.h \
-    serie.h \
+    series.h \
     userreview.h
 
 FORMS += \

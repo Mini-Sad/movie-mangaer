@@ -1,5 +1,5 @@
-#ifndef SERIE_H
-#define SERIE_H
+#ifndef SERIES_H
+#define SERIES_H
 
 #include "media.h"
 #include "season.h"
@@ -8,34 +8,34 @@
 #include <vector>
 #include <memory>
 
-class Serie : public Media
+class Series : public Media
 {
 public:
     /**
      * Valued constructor
-     * @param name the name of the serie
+     * @param name the name of the series
      */
-    Serie(std::string name);
+    Series(std::string name);
 
-    // Methods on the seasons of a serie
+    // Methods on the seasons of a series
 
     /**
-     * Add a new season to a serie
+     * Add a new season to a series
      * @param newSeason the new season
      */
     void addSeason(Season newSeason);
 
     /**
-     * Remove a season from a serie
+     * Remove a season from a series
      * @param seasonToRemove
      */
     void removeSeason(Season seasonToRemove);
 
 private:
     /**
-     * The seasons in the serie
+     * The seasons in the series
      */
     std::vector<std::unique_ptr<Season>> seasons;
 };
 
-#endif // SERIE_H
+#endif // SERIES_H
