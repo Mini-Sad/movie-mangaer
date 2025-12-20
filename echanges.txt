@@ -14,5 +14,14 @@ r : ouverture de fenetre pas nécessaire :
     et les séries ??
 
     pas de raccourci clavier : ctrl q, ctrl s, ctrl z (ptêt)
+        ctrl q : ferme la fenetre
+        ctrl s : enregistre les modif sur les details du media
+        ctrl f : focus sur la barre de recherche
+        ctrl n : ajoute un nouvel item
 
     afficher le view state plutôt que le rating dans la liste
+
+r : j'ai commencé l'ui :
+      - il y a un QStackedWidget a droite pour configurer des interfaces différentes
+        en fonction de l'item sélectionné : movie ou series
+      - à gauche, barre de recherche, liste d'objet (vide pour l'instant) et bouton pour ajouter un item
