@@ -16,6 +16,7 @@ public:
     ~MainWindow();
 
 private:
+    void setupActions(void);
     Ui::MainWindow *ui;
 };
 #endif // MAINWINDOW_H
