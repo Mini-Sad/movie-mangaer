@@ -1,5 +1,8 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "movieeditdialog.h"
+#include "serieeditdialog.h"
+#include "jsonserializer.h"
 #include <QSplitter>
 #include <QGroupBox>
 #include <QFormLayout>
@@ -646,12 +649,54 @@ void MainWindow::onSerieSearchTextChanged() {
 }
 
 void MainWindow::onAddSerieClicked() {
-    QMessageBox::information(this, "TODO", "Series add dialog coming soon!");
+    SerieEditDialog dialog(this);
+    if (dialog.exec() == QDialog::Accepted) {
+        auto newSerie = dialog.getSerie();
+        mediaManager->getSerieManager()->addSerie(newSerie);
+        refreshSerieTree();
+        QMessageBox::information(this, "Success", "Series added successfully!");
+    }
 }
 
 void MainWindow::onEditSerieClicked() {
-    QMessageBox::information(this, "TODO", "Series edit dialog coming soon!");
+    auto serie = getSelectedSerie();
+    if (!serie) return;
+
+    SerieEditDialog dialog(serie, this);
+    if (dialog.exec() == QDialog::Accepted) {
+        auto updatedSerie = dialog.getSerie();
+
+        // Update all properties
+        serie->setName(updatedSerie->getName());
+        serie->setReleaseDate(updatedSerie->getReleaseDate());
+        serie->setDescription(updatedSerie->getDescription());
+        serie->setComment(updatedSerie->getComment());
+        serie->setViewState(updatedSerie->getViewState());
+
+        if (updatedSerie->getRating().has_value()) {
+            serie->setRating(updatedSerie->getRating().value());
+        } else {
+            serie->removeRating();
+        }
+
+        // Update genres
+        std::vector<Genre> oldGenres(serie->getGenres().begin(), serie->getGenres().end());
+        for (auto genre : oldGenres) {
+            serie->removeGenre(genre);
+        }
+        for (auto genre : updatedSerie->getGenres()) {
+            serie->addGenre(genre);
+        }
+
+        refreshSerieTree();
+        displaySerieDetails(serie);
+        saveToJson();
+
+        QMessageBox::information(this, "Success", "Series updated!");
+    }
 }
+
+
 
 void MainWindow::onDeleteSerieClicked() {
     auto serie = getSelectedSerie();

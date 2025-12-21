@@ -22,6 +22,7 @@ SOURCES += \
     person.cpp \
     season.cpp \
     serie.cpp \
+    serieeditdialog.cpp \
     seriemanager.cpp \
     userreview.cpp
 
@@ -38,6 +39,7 @@ HEADERS += \
     person.h \
     season.h \
     serie.h \
+    serieeditdialog.h \
     seriemanager.h \
     userreview.h
 
