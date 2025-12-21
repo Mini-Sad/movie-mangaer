@@ -7,29 +7,33 @@
 #include <QDebug>
 #include <QDir>
 #include <QStandardPaths>
+#include <QHeaderView>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
-    , movieManager(new MovieManager(this))
+    , mediaManager(new MediaManager(this))
 {
     ui->setupUi(this);
     setWindowTitle("Movie Manager - Qt Application");
-    resize(1000, 600);
-
-    // CONNECT SIGNALS FIRST (before loading data)
-    connect(movieManager, &MovieManager::movieAdded,
-            this, &MainWindow::refreshMovieList);
-    connect(movieManager, &MovieManager::movieRemoved,
-            this, &MainWindow::refreshMovieList);
-    connect(movieManager, &MovieManager::dataChanged,
-            this, &MainWindow::refreshMovieList);
-    connect(movieManager, &MovieManager::dataChanged,
-            this, &MainWindow::saveToJson);
+    resize(1200, 700);
 
     setupUI();
     loadFromJson();
+    createSampleData();
     refreshMovieList();
+    refreshSerieTree();
+    // Connect refresh signals
+    connect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
+            this, &MainWindow::refreshMovieList);
+    connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
+            this, &MainWindow::refreshSerieTree);
+
+    // AUTO-SAVE CONNECTIONS (ADD THESE)
+    connect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
+            this, &MainWindow::saveToJson);
+    connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,  // CRITICAL!
+            this, &MainWindow::saveToJson);
 }
 
 
@@ -38,350 +42,447 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
-void MainWindow::setupUI()
-{
-    // Create central widget
+void MainWindow::setupUI() {
+    // Central widget
     centralWidget = new QWidget(this);
     setCentralWidget(centralWidget);
 
-    // Main horizontal layout
-    QHBoxLayout *mainLayout = new QHBoxLayout(centralWidget);
+    QHBoxLayout* mainLayout = new QHBoxLayout(centralWidget);
 
-    // ===== LEFT PANEL: Movie List =====
-    QVBoxLayout *leftLayout = new QVBoxLayout();
+    // === CREATE TAB WIDGET ===
+    tabWidget = new QTabWidget(this);
 
-    // Toolbar
-    QHBoxLayout *toolbarLayout = new QHBoxLayout();
-    addMovieButton = new QPushButton("+ Add Movie", this);
-    addMovieButton->setStyleSheet("font-weight: bold; padding: 5px;");
+    // === MOVIE TAB (your existing UI, wrapped in a tab) ===
+    movieTab = new QWidget();
+    QVBoxLayout* movieLayout = new QVBoxLayout(movieTab);
+
+    // Movie toolbar (your existing toolbar)
+    QHBoxLayout* movieToolbar = new QHBoxLayout();
+    addMovieButton = new QPushButton("➕ Add Movie", this);
     searchLineEdit = new QLineEdit(this);
-    searchLineEdit->setPlaceholderText("Search movies...");
+    searchLineEdit->setPlaceholderText("🔍 Search movies...");
+    movieToolbar->addWidget(addMovieButton);
+    movieToolbar->addWidget(searchLineEdit);
+    movieLayout->addLayout(movieToolbar);
 
-    toolbarLayout->addWidget(addMovieButton);
-    toolbarLayout->addWidget(searchLineEdit);
-    leftLayout->addLayout(toolbarLayout);
-
-    // Movie list
+    // Movie list (your existing list)
     movieListWidget = new QListWidget(this);
     movieListWidget->setAlternatingRowColors(true);
-    leftLayout->addWidget(movieListWidget);
+    movieLayout->addWidget(movieListWidget);
 
-    // ===== RIGHT PANEL: Details =====
-    QVBoxLayout *rightLayout = new QVBoxLayout();
+    // Movie buttons (your existing buttons)
+    QHBoxLayout* movieButtonLayout = new QHBoxLayout();
+    editButton = new QPushButton("✏️ Edit", this);
+    deleteButton = new QPushButton("🗑️ Delete", this);
+    editButton->setStyleSheet("background-color: #1976d2; color: white; padding: 8px;");
+    deleteButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
+    editButton->setEnabled(false);
+    deleteButton->setEnabled(false);
+    movieButtonLayout->addStretch();
+    movieButtonLayout->addWidget(editButton);
+    movieButtonLayout->addWidget(deleteButton);
+    movieLayout->addLayout(movieButtonLayout);
 
-    // Details group
-    QGroupBox *detailsGroup = new QGroupBox("Movie Details", this);
-    QFormLayout *formLayout = new QFormLayout();
+    tabWidget->addTab(movieTab, "🎬 Movies");
 
-    titleLabel = new QLabel("(No movie selected)", this);
+    // === SERIE TAB (new UI) ===
+    serieTab = new QWidget();
+    QVBoxLayout* serieLayout = new QVBoxLayout(serieTab);
+
+    // Serie toolbar
+    QHBoxLayout* serieToolbar = new QHBoxLayout();
+    addSerieButton = new QPushButton("➕ Add Series", this);
+    serieSearchBox = new QLineEdit(this);
+    serieSearchBox->setPlaceholderText("🔍 Search series...");
+    serieToolbar->addWidget(addSerieButton);
+    serieToolbar->addWidget(serieSearchBox);
+    serieLayout->addLayout(serieToolbar);
+
+    // Serie tree (NEW: hierarchical view)
+    serieTree = new QTreeWidget(this);
+    serieTree->setHeaderLabels({"Title", "Episodes", "Progress"});
+    serieTree->setAlternatingRowColors(true);
+    serieTree->setColumnWidth(0, 300);
+    serieTree->setColumnWidth(1, 100);
+    serieTree->header()->setStretchLastSection(true);
+    serieLayout->addWidget(serieTree);
+
+    // Serie buttons
+    QHBoxLayout* serieButtonLayout = new QHBoxLayout();
+    editSerieButton = new QPushButton("✏️ Edit", this);
+    deleteSerieButton = new QPushButton("🗑️ Delete", this);
+    editSerieButton->setStyleSheet("background-color: #1976d2; color: white; padding: 8px;");
+    deleteSerieButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
+    editSerieButton->setEnabled(false);
+    deleteSerieButton->setEnabled(false);
+    serieButtonLayout->addStretch();
+    serieButtonLayout->addWidget(editSerieButton);
+    serieButtonLayout->addWidget(deleteSerieButton);
+    serieLayout->addLayout(serieButtonLayout);
+
+    tabWidget->addTab(serieTab, "📺 Series");
+
+    // === DETAILS PANEL (shared between movies and series) ===
+    QVBoxLayout* detailsLayout = new QVBoxLayout();
+
+    QGroupBox* detailsGroup = new QGroupBox("Details", this);
+    QFormLayout* formLayout = new QFormLayout();
+
+    titleLabel = new QLabel("No selection", this);
     titleLabel->setStyleSheet("font-size: 16pt; font-weight: bold;");
-
+    titleLabel->setWordWrap(true);
+    titleLabel->setMaximumHeight(80);
     releaseDateLabel = new QLabel("-", this);
     ratingLabel = new QLabel("-", this);
     viewStateLabel = new QLabel("-", this);
     genresLabel = new QLabel("-", this);
     genresLabel->setWordWrap(true);
-
-    // for genres fix
-    commentLabel = new QLabel("-", this);  // 'this' should match other labels
+    commentLabel = new QLabel("-", this);
     commentLabel->setWordWrap(true);
-    commentLabel->setStyleSheet("font-style: italic; color: #888888;");
-
+    commentLabel->setStyleSheet("font-style: italic; color: #888;");
     actorsLabel = new QLabel("-", this);
     actorsLabel->setWordWrap(true);
-
     directorsLabel = new QLabel("-", this);
     directorsLabel->setWordWrap(true);
 
     formLayout->addRow("Title:", titleLabel);
-    formLayout->addRow("Release Date:", releaseDateLabel);
+    formLayout->addRow("Release:", releaseDateLabel);
     formLayout->addRow("Rating:", ratingLabel);
-    formLayout->addRow("View State:", viewStateLabel);
+    formLayout->addRow("Status:", viewStateLabel);
     formLayout->addRow("Genres:", genresLabel);
-    formLayout->addRow("My Comment:", commentLabel);
+    formLayout->addRow("Comment:", commentLabel);
     formLayout->addRow("Actors:", actorsLabel);
     formLayout->addRow("Directors:", directorsLabel);
 
     detailsGroup->setLayout(formLayout);
-    rightLayout->addWidget(detailsGroup);
+    detailsLayout->addWidget(detailsGroup);
 
-    // Description
-    QGroupBox *descGroup = new QGroupBox("Description", this);
-    QVBoxLayout *descLayout = new QVBoxLayout();
+    QGroupBox* descGroup = new QGroupBox("Description", this);
+    QVBoxLayout* descLayout = new QVBoxLayout();
     descriptionTextEdit = new QTextEdit(this);
     descriptionTextEdit->setReadOnly(true);
     descLayout->addWidget(descriptionTextEdit);
     descGroup->setLayout(descLayout);
-    rightLayout->addWidget(descGroup);
+    detailsLayout->addWidget(descGroup);
 
-    // Action buttons
-    QHBoxLayout *buttonLayout = new QHBoxLayout();
-    editButton = new QPushButton("Edit Movie", this);
-    editButton->setStyleSheet("background-color: #1976d2; color: white; padding: 8px;");
-    editButton->setEnabled(false);
+    // Layout with splitter
+    QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
 
-    deleteButton = new QPushButton("Delete Movie", this);
-    deleteButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
-    deleteButton->setEnabled(false);
+    QWidget* leftWidget = new QWidget();
+    QVBoxLayout* leftLayout = new QVBoxLayout(leftWidget);
+    leftLayout->addWidget(tabWidget);
 
-    buttonLayout->addStretch();
-    buttonLayout->addWidget(editButton);
-    buttonLayout->addWidget(deleteButton);
-    rightLayout->addLayout(buttonLayout);
-
-    // ===== Combine panels with splitter =====
-    QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
-
-    QWidget *leftWidget = new QWidget();
-    leftWidget->setLayout(leftLayout);
-
-    QWidget *rightWidget = new QWidget();
-    rightWidget->setLayout(rightLayout);
+    QWidget* rightWidget = new QWidget();
+    rightWidget->setLayout(detailsLayout);
+    rightWidget->setMinimumWidth(450);
 
     splitter->addWidget(leftWidget);
     splitter->addWidget(rightWidget);
-    splitter->setStretchFactor(0, 1); // Left panel: 1 part
-    splitter->setStretchFactor(1, 2); // Right panel: 2 parts
+    splitter->setStretchFactor(0, 2);
+    splitter->setStretchFactor(1, 1);
 
     mainLayout->addWidget(splitter);
 
-    // ===== Connect signals =====
+    // === CONNECT SIGNALS ===
+
+    // Movie signals (your existing connections, kept the same)
     connect(movieListWidget, &QListWidget::currentItemChanged,
             this, &MainWindow::onMovieSelected);
-
     connect(searchLineEdit, &QLineEdit::textChanged,
             this, &MainWindow::onSearchTextChanged);
-
     connect(addMovieButton, &QPushButton::clicked,
             this, &MainWindow::onAddMovieClicked);
-
+    connect(editButton, &QPushButton::clicked,
+            this, &MainWindow::onEditMovieClicked);
     connect(deleteButton, &QPushButton::clicked,
             this, &MainWindow::onDeleteMovieClicked);
 
-    connect(editButton, &QPushButton::clicked,
-            this, &MainWindow::onEditMovieClicked);
+    // Serie signals (new)
+    connect(serieTree, &QTreeWidget::currentItemChanged,
+            this, &MainWindow::onSerieSelected);
+    connect(serieTree, &QTreeWidget::itemDoubleClicked,
+            this, &MainWindow::onEpisodeDoubleClicked);
+    connect(serieSearchBox, &QLineEdit::textChanged,
+            this, &MainWindow::onSerieSearchTextChanged);
+    connect(addSerieButton, &QPushButton::clicked,
+            this, &MainWindow::onAddSerieClicked);
+    connect(editSerieButton, &QPushButton::clicked,
+            this, &MainWindow::onEditSerieClicked);
+    connect(deleteSerieButton, &QPushButton::clicked,
+            this, &MainWindow::onDeleteSerieClicked);
+
+    // Connect signals (add serie auto-save)
+    connect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
+            this, &MainWindow::refreshMovieList);
+    connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
+            this, &MainWindow::refreshSerieTree);
+
+    // Auto-save on changes (ADD THESE)
+    connect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
+            this, &MainWindow::saveToJson);
+    connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
+            this, &MainWindow::saveToJson);
 }
 
-void MainWindow::createSampleData()
-{
+
+void MainWindow::createSampleData() {
     using namespace std::chrono;
+
+    // Only create data if both collections are empty
+    if (mediaManager->getMovieManager()->getMovieCount() > 0 ||
+        mediaManager->getSerieManager()->getSerieCount() > 0) {
+        return;
+    }
 
     // Create persons
     auto nolan = std::make_shared<Person>("Christopher", "Nolan");
     auto dicaprio = std::make_shared<Person>("Leonardo", "DiCaprio");
-    auto bale = std::make_shared<Person>("Christian", "Bale");
-    auto hardy = std::make_shared<Person>("Tom", "Hardy");
-    auto caine = std::make_shared<Person>("Michael", "Caine");
+    auto vince = std::make_shared<Person>("Vince", "Gilligan");
+    auto bryan = std::make_shared<Person>("Bryan", "Cranston");
+    auto aaron = std::make_shared<Person>("Aaron", "Paul");
 
-    // Movie 1: Inception
-    auto inception = std::make_shared<Movie>("Inception", year{2010}/July/16);
-    inception->setDescription("A skilled thief is given a chance at redemption if he can successfully perform inception: planting an idea in someone's mind.");
+    // === ADD SAMPLE MOVIES ===
+    auto inception = std::make_shared<Movie>("Inception", year(2010) / July / 16);
+    inception->setDescription("A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea.");
     inception->addGenre(Genre::SCIFI);
     inception->addGenre(Genre::THRILLER);
-    inception->addGenre(Genre::ACTION);
     inception->setRating(9);
     inception->setViewState(ViewState::WATCHED);
     inception->addDirector(nolan);
     inception->addActor(dicaprio);
-    inception->addActor(caine);
-    inception->addActor(hardy);
 
-    // Movie 2: The Dark Knight
-    auto darkKnight = std::make_shared<Movie>("The Dark Knight", year{2008}/July/18);
-    darkKnight->setDescription("When the menace known as the Joker wreaks havoc on Gotham, Batman must accept one of the greatest psychological tests.");
+    auto darkKnight = std::make_shared<Movie>("The Dark Knight", year(2008) / July / 18);
+    darkKnight->setDescription("Batman faces the Joker in an epic battle for Gotham's soul.");
     darkKnight->addGenre(Genre::ACTION);
-    darkKnight->addGenre(Genre::CRIME);
     darkKnight->addGenre(Genre::THRILLER);
     darkKnight->setRating(10);
     darkKnight->setViewState(ViewState::WATCHED);
-    darkKnight->addDirector(nolan);
-    darkKnight->addActor(bale);
-    darkKnight->addActor(caine);
 
-    // Movie 3: Dunkirk
-    auto dunkirk = std::make_shared<Movie>("Dunkirk", year{2017}/July/21);
-    dunkirk->setDescription("Allied soldiers from Belgium, the British Commonwealth and Empire, and France are surrounded by the German Army during WWII.");
-    dunkirk->addGenre(Genre::WAR);
-    dunkirk->addGenre(Genre::HISTORY);
-    dunkirk->addGenre(Genre::THRILLER);
-    dunkirk->setRating(8);
-    dunkirk->setViewState(ViewState::TO_WATCH);
-    dunkirk->addDirector(nolan);
-    dunkirk->addActor(hardy);
+    mediaManager->getMovieManager()->addMovie(inception);
+    mediaManager->getMovieManager()->addMovie(darkKnight);
 
-    // Movie 4: Interstellar
-    auto interstellar = std::make_shared<Movie>("Interstellar", year{2014}/November/7);
-    interstellar->setDescription("A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.");
-    interstellar->addGenre(Genre::SCIFI);
-    interstellar->addGenre(Genre::ADVENTURE);
-    interstellar->addGenre(Genre::DRAMA);
-    interstellar->setRating(9);
-    interstellar->setViewState(ViewState::WATCHED);
-    interstellar->addDirector(nolan);
-    interstellar->addActor(caine);
+    // === ADD SAMPLE SERIES ===
+    auto breakingBad = std::make_shared<Serie>("Breaking Bad", year(2008) / January / 20);
+    breakingBad->setDescription("A chemistry teacher diagnosed with cancer turns to cooking meth to secure his family's future.");
+    breakingBad->addGenre(Genre::DRAMA);
+    breakingBad->addGenre(Genre::CRIME);
+    breakingBad->addGenre(Genre::THRILLER);
+    breakingBad->setRating(10);
+    breakingBad->setComment("One of the best shows ever made!");
 
-    // Add to manager
-    movieManager->addMovie(inception);
-    movieManager->addMovie(darkKnight);
-    movieManager->addMovie(dunkirk);
-    movieManager->addMovie(interstellar);
+    // Season 1
+    Season s1(1, "Season 1", year(2008) / January / 20);
+    s1.setDescription("Walter White's transformation begins");
+
+    Episode ep1(1, "Pilot", year(2008) / January / 20);
+    ep1.setDescription("Walter learns he has cancer and makes a life-changing decision");
+    ep1.setViewState(ViewState::WATCHED);
+    ep1.setRating(9);
+    ep1.addDirector(vince);
+    ep1.addActor(bryan);
+    ep1.addActor(aaron);
+    s1.addEpisode(ep1);
+
+    Episode ep2(2, "Cat's in the Bag...", year(2008) / January / 27);
+    ep2.setDescription("Walter and Jesse try to dispose of the evidence");
+    ep2.setViewState(ViewState::WATCHED);
+    ep2.setRating(8);
+    s1.addEpisode(ep2);
+
+    Episode ep3(3, "...And the Bag's in the River", year(2008) / February / 10);
+    ep3.setDescription("Walter faces a difficult moral choice");
+    ep3.setViewState(ViewState:: TO_WATCH);
+    s1.addEpisode(ep3);
+
+    breakingBad->addSeason(s1);
+
+    // Season 2
+    Season s2(2, "Season 2", year(2009) / March / 8);
+    Episode ep4(1, "Seven Thirty-Seven", year(2009) / March / 8);
+    ep4.setViewState(ViewState::WATCHED);
+    s2.addEpisode(ep4);
+
+    Episode ep5(2, "Grilled", year(2009) / March / 15);
+    ep5.setViewState(ViewState:: TO_WATCH);
+    s2.addEpisode(ep5);
+
+    breakingBad->addSeason(s2);
+
+    mediaManager->getSerieManager()->addSerie(breakingBad);
+
+    // Add Stranger Things
+    auto stranger = std::make_shared<Serie>("Stranger Things", year(2016) / July / 15);
+    stranger->setDescription("A group of kids uncover supernatural mysteries in their small town");
+    stranger->addGenre(Genre::SCIFI);
+    stranger->addGenre(Genre::HORROR);
+    stranger->addGenre(Genre::THRILLER);
+    stranger->setRating(8);
+
+    mediaManager->getSerieManager()->addSerie(stranger);
 }
 
-void MainWindow::refreshMovieList()
-{
+
+// === MOVIE METHODS (Updated to use MediaManager) ===
+
+void MainWindow::refreshMovieList() {
     movieListWidget->clear();
 
-    QString searchQuery = searchLineEdit->text();
-    std::vector<std::shared_ptr<Movie>> moviesToDisplay;
+    QString searchText = searchLineEdit->text().trimmed();
+    std::vector<std::shared_ptr<Movie>> movies;
 
-    if (searchQuery.isEmpty()) {
-        moviesToDisplay = movieManager->getAllMovies();
+    if (searchText.isEmpty()) {
+        movies = mediaManager->getMovieManager()->getAllMovies();  // CHANGED
     } else {
-        moviesToDisplay = movieManager->searchByTitle(searchQuery);
+        movies = mediaManager->getMovieManager()->searchByTitle(searchText);  // CHANGED
     }
 
-    for (const auto& movie : moviesToDisplay) {
-        QString displayText = QString::fromStdString(movie->getName());
+    for (const auto& movie : movies) {
+        QString icon = getViewStateIcon(movie->getViewState());
+        QString name = QString::fromStdString(movie->getName());
+        QString rating = movie->getRating().has_value()
+                             ? QString(" ⭐%1").arg(movie->getRating().value())
+                             : "";
 
-        // Add rating indicator
-        if (movie->getRating().has_value()) {
-            displayText += QString(" ⭐ %1/10").arg(movie->getRating().value());
-        }
+        QString displayText = QString("%1 %2%3").arg(icon, name, rating);
 
-        QListWidgetItem *item = new QListWidgetItem(displayText);
-        item->setData(Qt::UserRole, QVariant::fromValue(
-                                        reinterpret_cast<quintptr>(movie.get()))); // Store raw pointer as ID
+        QListWidgetItem* item = new QListWidgetItem(displayText);
+        QVariant movieVariant;
+        movieVariant.setValue(movie);
+        item->setData(Qt::UserRole, movieVariant);
         movieListWidget->addItem(item);
     }
 
-    // Show count
-    setWindowTitle(QString("Movie Manager - %1 movies").arg(moviesToDisplay.size()));
+    setWindowTitle(QString("Media Library - %1 movies").arg(movies.size()));
 }
 
-void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *previous)
-{
+void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *previous) {
     Q_UNUSED(previous);
 
     if (!current) {
         clearDetailsPanel();
+        editButton->setEnabled(false);
+        deleteButton->setEnabled(false);
         return;
     }
 
     auto movie = getSelectedMovie();
     if (movie) {
         displayMovieDetails(movie);
-        deleteButton->setEnabled(true);
         editButton->setEnabled(true);
+        deleteButton->setEnabled(true);
     } else {
         clearDetailsPanel();
     }
 }
 
-
-void MainWindow::onSearchTextChanged(const QString &text)
-{
+void MainWindow::onSearchTextChanged(const QString &text) {
     Q_UNUSED(text);
     refreshMovieList();
 }
 
-void MainWindow::onAddMovieClicked()
-{
+void MainWindow::onAddMovieClicked() {
     MovieEditDialog dialog(this);
     if (dialog.exec() == QDialog::Accepted) {
         auto movie = dialog.getMovie();
-        movieManager->addMovie(movie);
+        mediaManager->getMovieManager()->addMovie(movie);
         QMessageBox::information(this, "Success", "Movie added successfully!");
     }
 }
 
-
-void MainWindow::onDeleteMovieClicked()
-{
+void MainWindow::onEditMovieClicked() {
     auto movie = getSelectedMovie();
-    if (!movie) {
-        return;
-    }
+    if (!movie) return;
 
-    // Confirm deletion
-    QMessageBox::StandardButton reply;
-    reply = QMessageBox::question(this, "Delete Movie",
-                                  QString("Are you sure you want to delete '%1'?")
-                                      .arg(QString::fromStdString(movie->getName())),
-                                  QMessageBox::Yes | QMessageBox::No);
+    MovieEditDialog dialog(movie, this);
+    if (dialog.exec() == QDialog::Accepted) {
+        auto updatedMovie = dialog.getMovie();
+
+        // Update all properties
+        movie->setName(updatedMovie->getName());
+        movie->setReleaseDate(updatedMovie->getReleaseDate());
+        movie->setDescription(updatedMovie->getDescription());
+        movie->setComment(updatedMovie->getComment());
+        movie->setViewState(updatedMovie->getViewState());
+
+        if (updatedMovie->getRating().has_value()) {
+            movie->setRating(updatedMovie->getRating().value());
+        } else {
+            movie->removeRating();
+        }
+
+        // Update genres
+        std::vector<Genre> oldGenres(movie->getGenres().begin(), movie->getGenres().end());
+        for (auto genre : oldGenres) {
+            movie->removeGenre(genre);
+        }
+        for (auto genre : updatedMovie->getGenres()) {
+            movie->addGenre(genre);
+        }
+
+        emit mediaManager->getMovieManager()->dataChanged();
+        displayMovieDetails(movie);
+        refreshMovieList();
+        saveToJson();
+
+        QMessageBox::information(this, "Success", "Movie updated!");
+    }
+}
+
+void MainWindow::onDeleteMovieClicked() {
+    auto movie = getSelectedMovie();
+    if (!movie) return;
+
+    QString name = QString::fromStdString(movie->getName());
+    auto reply = QMessageBox::question(this, "Delete Movie",
+                                       QString("Delete '%1'?").arg(name),
+                                       QMessageBox::Yes | QMessageBox::No);
 
     if (reply == QMessageBox::Yes) {
-        // Find index
         int index = movieListWidget->currentRow();
-        if (movieManager->removeMovie(index)) {
-            QMessageBox::information(this, "Success", "Movie deleted!");
+        if (mediaManager->getMovieManager()->removeMovie(index)) {
             clearDetailsPanel();
+            saveToJson();
+            QMessageBox::information(this, "Success", "Movie deleted!");
         }
     }
 }
 
-void MainWindow::displayMovieDetails(std::shared_ptr<Movie> movie)
-{
-    if (!movie) {
-        clearDetailsPanel();
-        return;
-    }
 
-    // Title
+void MainWindow::displayMovieDetails(std::shared_ptr<Movie> movie) {
+    if (!movie) return;
+
     titleLabel->setText(QString::fromStdString(movie->getName()));
 
-    // Release date
     auto date = movie->getReleaseDate();
     releaseDateLabel->setText(QString("%1-%2-%3")
                                   .arg(static_cast<int>(date.year()))
                                   .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
                                   .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
 
-    // Rating
     if (movie->getRating().has_value()) {
         int rating = movie->getRating().value();
-        QString stars = QString("⭐").repeated(rating / 2);
-        ratingLabel->setText(QString("%1 %2/10").arg(stars).arg(rating));
+        ratingLabel->setText(QString("⭐ %1/10").arg(rating));
     } else {
         ratingLabel->setText("Not rated");
     }
 
-    // View state
-    switch (movie->getViewState()) {
-    case ViewState::WATCHED:
-        viewStateLabel->setText("✅ Watched");
-        break;
-    case ViewState::TO_WATCH:
-        viewStateLabel->setText("📋 To Watch");
-        break;
-    case ViewState::WATCHING:
-        viewStateLabel->setText("▶️ Watching");
-        break;
-    default:
-        viewStateLabel->setText("None");
-    }
 
-    // Genres - COMPLETE MAP
+    viewStateLabel->setText(getViewStateText(movie->getViewState()));
+
+    // Complete genre map
     QStringList genreNames;
-    QMap<Genre, QString> genreMap;
-    genreMap[Genre::ACTION] = "Action";
-    genreMap[Genre::ADVENTURE] = "Adventure";
-    genreMap[Genre::ANIMATION] = "Animation";
-    genreMap[Genre::COMEDY] = "Comedy";
-    genreMap[Genre::CRIME] = "Crime";
-    genreMap[Genre::DOCUMENTARY] = "Documentary";
-    genreMap[Genre::DRAMA] = "Drama";
-    genreMap[Genre::FAMILY] = "Family";
-    genreMap[Genre::FANTASY] = "Fantasy";
-    genreMap[Genre::HISTORY] = "History";
-    genreMap[Genre::HORROR] = "Horror";
-    genreMap[Genre::MUSICAL] = "Musical";
-    genreMap[Genre::MYSTERY] = "Mystery";
-    genreMap[Genre::ROMANCE] = "Romance";
-    genreMap[Genre::SCIFI] = "Sci-Fi";
-    genreMap[Genre::TV_MOVIE] = "TV Movie";
-    genreMap[Genre::THRILLER] = "Thriller";
-    genreMap[Genre::WAR] = "War";
-    genreMap[Genre::WESTERN] = "Western";
+    QMap<Genre, QString> genreMap = {
+        {Genre::ACTION, "Action"}, {Genre::ADVENTURE, "Adventure"},
+        {Genre::ANIMATION, "Animation"}, {Genre::COMEDY, "Comedy"},
+        {Genre::CRIME, "Crime"}, {Genre::DOCUMENTARY, "Documentary"},
+        {Genre::DRAMA, "Drama"}, {Genre::FAMILY, "Family"},
+        {Genre::FANTASY, "Fantasy"}, {Genre::HISTORY, "History"},
+        {Genre::HORROR, "Horror"}, {Genre::MUSICAL, "Musical"},
+        {Genre::MYSTERY, "Mystery"}, {Genre::ROMANCE, "Romance"},
+        {Genre::SCIFI, "Sci-Fi"}, {Genre::TV_MOVIE, "TV Movie"},
+        {Genre::THRILLER, "Thriller"}, {Genre::WAR, "War"},
+        {Genre::WESTERN, "Western"}
+    };
 
     for (auto genre : movie->getGenres()) {
         if (genreMap.contains(genre)) {
@@ -390,110 +491,29 @@ void MainWindow::displayMovieDetails(std::shared_ptr<Movie> movie)
     }
     genresLabel->setText(genreNames.join(", "));
 
-    // Personal comment
-    QString comment = QString::fromStdString(movie->getComment());
-    if (comment.isEmpty()) {
-        commentLabel->setText("(No comment)");
-        commentLabel->setStyleSheet("font-style: italic; color: #666666;");
-    } else {
-        commentLabel->setText(comment);
-        commentLabel->setStyleSheet("font-style: italic; color: #aaaaaa;");
-    }
+    commentLabel->setText(QString::fromStdString(movie->getComment()));
 
-    // Actors
-    QStringList actorNames;
+    QStringList actors;
     for (const auto& actor : movie->getActors()) {
-        actorNames << QString::fromStdString(actor->getFullName());
+        actors << QString::fromStdString(actor->getFullName());
     }
-    actorsLabel->setText(actorNames.isEmpty() ? "None" : actorNames.join(", "));
+    actorsLabel->setText(actors.isEmpty() ? "None" : actors.join(", "));
 
-    // Directors
-    QStringList directorNames;
+    QStringList directors;
     for (const auto& director : movie->getDirectors()) {
-        directorNames << QString::fromStdString(director->getFullName());
+        directors << QString::fromStdString(director->getFullName());
     }
-    directorsLabel->setText(directorNames.isEmpty() ? "None" : directorNames.join(", "));
+    directorsLabel->setText(directors.isEmpty() ? "None" : directors.join(", "));
 
-    // Description
     descriptionTextEdit->setText(QString::fromStdString(movie->getDescription()));
 }
 
-void MainWindow::clearDetailsPanel()
-{
-    titleLabel->setText("(No movie selected)");
-    releaseDateLabel->setText("-");
-    ratingLabel->setText("-");
-    viewStateLabel->setText("-");
-    genresLabel->setText("-");
-    actorsLabel->setText("-");
-    directorsLabel->setText("-");
-    descriptionTextEdit->clear();
-    deleteButton->setEnabled(false);
-    editButton->setEnabled(false);
-}
 
-std::shared_ptr<Movie> MainWindow::getSelectedMovie() const
-{
-    QListWidgetItem *current = movieListWidget->currentItem();
-    if (!current) {
-        return nullptr;
-    }
+std::shared_ptr<Movie> MainWindow::getSelectedMovie() const {
+    QListWidgetItem* item = movieListWidget->currentItem();
+    if (!item) return nullptr;
 
-    // Get raw pointer stored in item data
-    quintptr ptr = current->data(Qt::UserRole).value<quintptr>();
-    Movie* rawPtr = reinterpret_cast<Movie*>(ptr);
-
-    // Find in manager (safer than using raw pointer directly)
-    for (const auto& movie : movieManager->getAllMovies()) {
-        if (movie.get() == rawPtr) {
-            return movie;
-        }
-    }
-
-    return nullptr;
-}
-
-void MainWindow::onEditMovieClicked()
-{
-    auto movie = getSelectedMovie();
-    if (!movie) return;
-
-    MovieEditDialog dialog(movie, this);
-    if (dialog.exec() == QDialog::Accepted) {
-        auto updatedMovie = dialog.getMovie();
-
-        // Update basic properties
-        movie->setName(updatedMovie->getName());
-        movie->setReleaseDate(updatedMovie->getReleaseDate());
-        movie->setDescription(updatedMovie->getDescription());
-        movie->setComment(updatedMovie->getComment());
-        movie->setViewState(updatedMovie->getViewState());
-
-        // Update rating
-        if (updatedMovie->getRating().has_value()) {
-            movie->setRating(updatedMovie->getRating().value());
-        } else {
-            movie->removeRating();
-        }
-
-        // Clear genres properly
-        std::vector<Genre> oldGenres(movie->getGenres().begin(), movie->getGenres().end());
-        for (auto genre : oldGenres) {
-            movie->removeGenre(genre);
-        }
-
-        // Add new genres
-        for (auto genre : updatedMovie->getGenres()) {
-            movie->addGenre(genre);
-        }
-
-        // Trigger UI update and save
-        displayMovieDetails(movie);
-        refreshMovieList();
-        saveToJson();  // Direct call - no emit needed
-
-        QMessageBox::information(this, "Success", "Movie updated!");
-    }
+    return item->data(Qt::UserRole).value<std::shared_ptr<Movie>>();
 }
 
 
@@ -508,41 +528,436 @@ QString MainWindow::getSaveFilePath() const
     return dataPath + "/movies.json";
 }
 
-void MainWindow::saveToJson()
-{
-    QString filePath = getSaveFilePath();
-    bool success = JsonSerializer::saveMovies(movieManager->getAllMovies(), filePath);
 
-    if (success) {
-        statusBar()->showMessage("Movies saved", 2000);
+
+
+// === SERIE METHODS (New Implementation) ===
+
+void MainWindow::refreshSerieTree() {
+    serieTree->clear();
+
+    QString searchText = serieSearchBox->text().trimmed();
+    std::vector<std::shared_ptr<Serie>> series;
+
+    if (searchText.isEmpty()) {
+        series = mediaManager->getSerieManager()->getAllSeries();
     } else {
-        statusBar()->showMessage("Failed to save movies", 3000);
+        series = mediaManager->getSerieManager()->searchByTitle(searchText);
+    }
+
+    for (const auto& serie : series) {
+        QString icon = getViewStateIcon(serie->getViewState());
+        QString name = QString::fromStdString(serie->getName());
+        QString rating = serie->getRating().has_value()
+                             ? QString(" ⭐%1").arg(serie->getRating().value())
+                             : "";
+
+        QTreeWidgetItem* serieItem = new QTreeWidgetItem();
+        serieItem->setText(0, QString("%1 %2%3").arg(icon, name, rating));
+        serieItem->setText(1, QString("%1 episodes").arg(serie->getTotalEpisodeCount()));
+        serieItem->setText(2, QString("%1%").arg(static_cast<int>(serie->getOverallProgress() * 100)));
+
+        QVariant serieVariant;
+        serieVariant.setValue(serie);
+        serieItem->setData(0, Qt::UserRole, serieVariant);
+        serieItem->setData(0, Qt::UserRole + 1, "SERIE");
+
+        // Add seasons
+        for (const auto& season : serie->getSeasons()) {
+            QTreeWidgetItem* seasonItem = new QTreeWidgetItem(serieItem);
+            seasonItem->setText(0, QString("📁 Season %1: %2")
+                                       .arg(season.getNumber())
+                                       .arg(QString::fromStdString(season.getName())));
+            seasonItem->setText(1, QString("%1 episodes").arg(season.getEpisodeCount()));
+            seasonItem->setText(2, QString("%1%").arg(static_cast<int>(season.getProgress() * 100)));
+
+            seasonItem->setData(0, Qt::UserRole + 1, "SEASON");
+            seasonItem->setData(0, Qt::UserRole + 2, season.getNumber());
+
+            // Add episodes
+            for (const auto& episode : season.getEpisodes()) {
+                QTreeWidgetItem* epItem = new QTreeWidgetItem(seasonItem);
+                QString epIcon = (episode.getViewState() == ViewState::WATCHED) ? "✅" : "⬜";
+                epItem->setText(0, QString("%1 E%2: %3")
+                                       .arg(epIcon)
+                                       .arg(episode.getNumber(), 2, 10, QChar('0'))
+                                       .arg(QString::fromStdString(episode.getName())));
+
+                if (episode.getRating().has_value()) {
+                    epItem->setText(1, QString("⭐ %1/10").arg(episode.getRating().value()));
+                }
+
+                epItem->setText(2, getViewStateText(episode.getViewState()));
+
+                epItem->setData(0, Qt::UserRole + 1, "EPISODE");
+                epItem->setData(0, Qt::UserRole + 2, season.getNumber());
+                epItem->setData(0, Qt::UserRole + 3, episode.getNumber());
+            }
+        }
+
+        serieTree->addTopLevelItem(serieItem);
+        serieItem->setExpanded(true);
     }
 }
 
-void MainWindow::loadFromJson()
-{
-    QString filePath = getSaveFilePath();
-    auto movies = JsonSerializer::loadMovies(filePath);
+void MainWindow::onSerieSelected() {
+    QTreeWidgetItem* item = serieTree->currentItem();
+    if (!item) {
+        clearDetailsPanel();
+        editSerieButton->setEnabled(false);
+        deleteSerieButton->setEnabled(false);
+        return;
+    }
 
-    // CRITICAL: Disconnect auto-save during bulk load to avoid spam
-    disconnect(movieManager, &MovieManager::dataChanged,
+    QString type = item->data(0, Qt::UserRole + 1).toString();
+    auto serie = getSelectedSerie();
+
+    if (!serie) return;
+
+    if (type == "SERIE") {
+        displaySerieDetails(serie);
+        editSerieButton->setEnabled(true);
+        deleteSerieButton->setEnabled(true);
+    } else if (type == "SEASON") {
+        int seasonNum = item->data(0, Qt::UserRole + 2).toInt();
+        Season* season = serie->getSeason(seasonNum);
+        if (season) {
+            displaySeasonDetails(serie, season);
+        }
+        editSerieButton->setEnabled(false);
+        deleteSerieButton->setEnabled(false);
+    } else if (type == "EPISODE") {
+        int seasonNum = item->data(0, Qt::UserRole + 2).toInt();
+        int epNum = item->data(0, Qt::UserRole + 3).toInt();
+        Season* season = serie->getSeason(seasonNum);
+        if (season) {
+            Episode* episode = season->getEpisode(epNum);
+            if (episode) {
+                displayEpisodeDetails(serie, season, episode);
+            }
+        }
+        editSerieButton->setEnabled(false);
+        deleteSerieButton->setEnabled(false);
+    }
+}
+
+void MainWindow::onSerieSearchTextChanged() {
+    refreshSerieTree();
+}
+
+void MainWindow::onAddSerieClicked() {
+    QMessageBox::information(this, "TODO", "Series add dialog coming soon!");
+}
+
+void MainWindow::onEditSerieClicked() {
+    QMessageBox::information(this, "TODO", "Series edit dialog coming soon!");
+}
+
+void MainWindow::onDeleteSerieClicked() {
+    auto serie = getSelectedSerie();
+    if (!serie) return;
+
+    QString name = QString::fromStdString(serie->getName());
+    auto reply = QMessageBox::question(this, "Delete Series",
+                                       QString("Delete '%1' and all its seasons/episodes?").arg(name),
+                                       QMessageBox::Yes | QMessageBox::No);
+
+    if (reply == QMessageBox::Yes) {
+        auto allSeries = mediaManager->getSerieManager()->getAllSeries();
+        for (size_t i = 0; i < allSeries.size(); ++i) {
+            if (allSeries[i] == serie) {
+                if (mediaManager->getSerieManager()->removeSerie(static_cast<int>(i))) {
+                    clearDetailsPanel();
+                    QMessageBox::information(this, "Success", "Series deleted!");
+                }
+                return;
+            }
+        }
+    }
+}
+
+void MainWindow::onEpisodeDoubleClicked(QTreeWidgetItem* item, int column) {
+    Q_UNUSED(column);
+
+    QString type = item->data(0, Qt::UserRole + 1).toString();
+    if (type != "EPISODE") return;
+
+    auto serie = getSelectedSerie();
+    if (!serie) return;
+
+    int seasonNum = item->data(0, Qt::UserRole + 2).toInt();
+    int epNum = item->data(0, Qt::UserRole + 3).toInt();
+
+    Season* season = serie->getSeason(seasonNum);
+    if (!season) return;
+
+    Episode* episode = season->getEpisode(epNum);
+    if (!episode) return;
+
+    // Toggle watched status
+    if (episode->getViewState() == ViewState::WATCHED) {
+        episode->setViewState(ViewState:: TO_WATCH);
+    } else {
+        episode->setViewState(ViewState::WATCHED);
+    }
+
+    refreshSerieTree();
+    saveToJson();
+}
+
+std::shared_ptr<Serie> MainWindow::getSelectedSerie() const {
+    QTreeWidgetItem* item = serieTree->currentItem();
+    if (!item) return nullptr;
+
+    // Walk up to find the top-level serie item
+    while (item->parent()) {
+        item = item->parent();
+    }
+
+    return item->data(0, Qt::UserRole).value<std::shared_ptr<Serie>>();
+}
+
+void MainWindow::displaySerieDetails(std::shared_ptr<Serie> serie) {
+    if (!serie) return;
+
+    titleLabel->setText(QString::fromStdString(serie->getName()));
+
+    auto date = serie->getReleaseDate();
+    releaseDateLabel->setText(QString("%1-%2-%3")
+                                  .arg(static_cast<int>(date.year()))
+                                  .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
+                                  .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
+
+    if (serie->getRating().has_value()) {
+        ratingLabel->setText(QString("⭐ %1/10").arg(serie->getRating().value()));
+    } else {
+        ratingLabel->setText("Not rated");
+    }
+
+    int watched = serie->getTotalWatchedEpisodes();
+    int total = serie->getTotalEpisodeCount();
+    int percent = static_cast<int>(serie->getOverallProgress() * 100);
+    viewStateLabel->setText(QString("%1 (%2 seasons) - %3/%4 episodes watched (%5%)")
+                                .arg(getViewStateText(serie->getViewState()))
+                                .arg(serie->getSeasonCount())
+                                .arg(watched)
+                                .arg(total)
+                                .arg(percent));
+
+    // Genres (complete map - same as movies)
+    QStringList genreNames;
+    QMap<Genre, QString> genreMap = {
+        {Genre::ACTION, "Action"}, {Genre::ADVENTURE, "Adventure"},
+        {Genre::ANIMATION, "Animation"}, {Genre::COMEDY, "Comedy"},
+        {Genre::CRIME, "Crime"}, {Genre::DOCUMENTARY, "Documentary"},
+        {Genre::DRAMA, "Drama"}, {Genre::FAMILY, "Family"},
+        {Genre::FANTASY, "Fantasy"}, {Genre::HISTORY, "History"},
+        {Genre::HORROR, "Horror"}, {Genre::MUSICAL, "Musical"},
+        {Genre::MYSTERY, "Mystery"}, {Genre::ROMANCE, "Romance"},
+        {Genre::SCIFI, "Sci-Fi"}, {Genre::TV_MOVIE, "TV Movie"},
+        {Genre::THRILLER, "Thriller"}, {Genre::WAR, "War"},
+        {Genre::WESTERN, "Western"}
+    };
+
+    for (auto genre : serie->getGenres()) {
+        if (genreMap.contains(genre)) {
+            genreNames << genreMap[genre];
+        }
+    }
+    genresLabel->setText(genreNames.join(", "));
+
+    commentLabel->setText(QString::fromStdString(serie->getComment()));
+
+    QStringList actors;
+    for (const auto& actor : serie->getAllActors()) {
+        actors << QString::fromStdString(actor->getFullName());
+    }
+    actorsLabel->setText(actors.isEmpty() ? "None" : actors.join(", "));
+
+    QStringList directors;
+    for (const auto& director : serie->getAllDirectors()) {
+        directors << QString::fromStdString(director->getFullName());
+    }
+    directorsLabel->setText(directors.isEmpty() ? "None" : directors.join(", "));
+
+    descriptionTextEdit->setText(QString::fromStdString(serie->getDescription()));
+}
+
+void MainWindow::displaySeasonDetails(std::shared_ptr<Serie> serie, Season* season) {
+    if (!serie || !season) return;
+
+    titleLabel->setText(QString("%1 - Season %2")
+                            .arg(QString::fromStdString(serie->getName()))
+                            .arg(season->getNumber()));
+
+    auto date = season->getReleaseDate();
+    releaseDateLabel->setText(QString("%1-%2-%3")
+                                  .arg(static_cast<int>(date.year()))
+                                  .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
+                                  .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
+
+    if (season->getRating().has_value()) {
+        ratingLabel->setText(QString("⭐ %1/10").arg(season->getRating().value()));
+    } else {
+        ratingLabel->setText("Not rated");
+    }
+
+    // CHANGED: Show progress in status
+    int watched = season->getWatchedCount();
+    int total = season->getEpisodeCount();
+    int percent = static_cast<int>(season->getProgress() * 100);
+
+    viewStateLabel->setText(QString("%1 episodes - %2/%3 watched (%4%)")
+                                .arg(total)
+                                .arg(watched)
+                                .arg(total)
+                                .arg(percent));
+
+    genresLabel->setText("-");
+    commentLabel->setText(QString::fromStdString(season->getComment()));
+    actorsLabel->setText("-");
+    directorsLabel->setText("-");
+    descriptionTextEdit->setText(QString::fromStdString(season->getDescription()));
+}
+
+void MainWindow::displayEpisodeDetails(std::shared_ptr<Serie> serie, Season* season, Episode* episode) {
+    if (!serie || !season || !episode) return;
+
+    titleLabel->setText(QString("%1 - S%2E%3: %4")
+                            .arg(QString::fromStdString(serie->getName()))
+                            .arg(season->getNumber(), 2, 10, QChar('0'))
+                            .arg(episode->getNumber(), 2, 10, QChar('0'))
+                            .arg(QString::fromStdString(episode->getName())));
+
+    auto date = episode->getReleaseDate();
+    releaseDateLabel->setText(QString("%1-%2-%3")
+                                  .arg(static_cast<int>(date.year()))
+                                  .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
+                                  .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
+
+    if (episode->getRating().has_value()) {
+        ratingLabel->setText(QString("⭐ %1/10").arg(episode->getRating().value()));
+    } else {
+        ratingLabel->setText("Not rated");
+    }
+
+    viewStateLabel->setText(getViewStateText(episode->getViewState()));
+    genresLabel->setText("-");
+    commentLabel->setText(QString::fromStdString(episode->getComment()));
+
+    QStringList actors;
+    for (const auto& actor : episode->getActors()) {
+        actors << QString::fromStdString(actor->getFullName());
+    }
+    actorsLabel->setText(actors.isEmpty() ? "None" : actors.join(", "));
+
+    QStringList directors;
+    for (const auto& director : episode->getDirectors()) {
+        directors << QString::fromStdString(director->getFullName());
+    }
+    directorsLabel->setText(directors.isEmpty() ? "None" : directors.join(", "));
+
+    descriptionTextEdit->setText(QString::fromStdString(episode->getDescription()));
+}
+
+
+// === SHARED METHODS ===
+
+void MainWindow::clearDetailsPanel() {
+    titleLabel->setText("No selection");
+    releaseDateLabel->setText("-");
+    ratingLabel->setText("-");
+    viewStateLabel->setText("-");
+    genresLabel->setText("-");
+    commentLabel->setText("-");
+    actorsLabel->setText("-");
+    directorsLabel->setText("-");
+    descriptionTextEdit->clear();
+}
+
+QString MainWindow::getViewStateIcon(ViewState state) const {
+    switch (state) {
+    case ViewState::WATCHED: return "✅";
+    case ViewState::WATCHING: return "▶️";
+    case ViewState:: TO_WATCH: return "📌";
+    case ViewState:: TO_REWATCH: return "🔄";
+    case ViewState::PAUSED: return "⏸️";
+    case ViewState::UPCOMING: return "🔜";
+    default: return "⬜";
+    }
+}
+
+QString MainWindow::getViewStateText(ViewState state) const {
+    switch (state) {
+    case ViewState::WATCHED: return "✅ Watched";
+    case ViewState::WATCHING: return "▶️ Watching";
+    case ViewState:: TO_WATCH: return "📌 To Watch";
+    case ViewState:: TO_REWATCH: return "🔄 To Rewatch";
+    case ViewState::PAUSED: return "⏸️ Paused";
+    case ViewState::UPCOMING: return "🔜 Upcoming";
+    default: return "⬜ None";
+    }
+}
+
+QString MainWindow::getSeriesSaveFilePath() const {
+    QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir dir(path);
+    if (!dir.exists()) {
+        dir.mkpath(path);
+    }
+    return path + "/series.json";  // Separate file for series
+}
+
+void MainWindow::saveToJson() {
+    // Save movies
+    QString moviePath = getSaveFilePath();
+    JsonSerializer::saveMovies(
+        mediaManager->getMovieManager()->getAllMovies(),
+        moviePath
+        );
+
+    // Save series
+    QString seriePath = getSeriesSaveFilePath();
+    JsonSerializer::saveSeries(
+        mediaManager->getSerieManager()->getAllSeries(),
+        seriePath
+        );
+
+    statusBar()->showMessage("Saved", 1000);
+}
+
+void MainWindow::loadFromJson() {
+    // Disconnect auto-save during load
+    disconnect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
+               this, &MainWindow::saveToJson);
+    disconnect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
                this, &MainWindow::saveToJson);
 
-    if (movies.empty()) {
-        // qDebug() << "No save file found, creating sample data";
-        createSampleData();
-        saveToJson(); // Only save once after creating all samples
-    } else {
-        // Load all movies without triggering saves
+    // Load movies
+    QString moviePath = getSaveFilePath();
+    QFile movieFile(moviePath);
+    if (movieFile.exists()) {
+        auto movies = JsonSerializer::loadMovies(moviePath);
         for (const auto& movie : movies) {
-            movieManager->addMovie(movie);
+            mediaManager->getMovieManager()->addMovie(movie);
         }
-        statusBar()->showMessage(QString("Loaded %1 movies").arg(movies.size()), 3000);
+        qDebug() << "Loaded" << movies.size() << "movies from" << moviePath;
     }
 
-    // Reconnect auto-save AFTER load completes
-    connect(movieManager, &MovieManager::dataChanged,
+    // Load series
+    QString seriePath = getSeriesSaveFilePath();
+    QFile serieFile(seriePath);
+    if (serieFile.exists()) {
+        auto series = JsonSerializer::loadSeries(seriePath);
+        for (const auto& serie : series) {
+            mediaManager->getSerieManager()->addSerie(serie);
+        }
+        qDebug() << "Loaded" << series.size() << "series from" << seriePath;
+    }
+
+    // Reconnect auto-save
+    connect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
+            this, &MainWindow::saveToJson);
+    connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
             this, &MainWindow::saveToJson);
 }
-

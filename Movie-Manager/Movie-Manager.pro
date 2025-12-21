@@ -15,12 +15,14 @@ SOURCES += \
     main.cpp \
     mainwindow.cpp \
     media.cpp \
+    mediamanager.cpp \
     movie.cpp \
     movieeditdialog.cpp \
     moviemanager.cpp \
     person.cpp \
     season.cpp \
     serie.cpp \
+    seriemanager.cpp \
     userreview.cpp
 
 HEADERS += \
@@ -29,12 +31,14 @@ HEADERS += \
     jsonserializer.h \
     mainwindow.h \
     media.h \
+    mediamanager.h \
     movie.h \
     movieeditdialog.h \
     moviemanager.h \
     person.h \
     season.h \
     serie.h \
+    seriemanager.h \
     userreview.h
 
 FORMS += \
