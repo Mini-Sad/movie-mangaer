@@ -1,60 +1,70 @@
-<diagram program="umletino" version="15.1"><zoom_level>10</zoom_level><help_text>Space for diagram notes</help_text><element><id>UMLClass</id><coordinates><x>780</x><y>0</y><w>430</w><h>570</h></coordinates><panel_attributes>MovieManager
-(façade)
+<diagram program="umletino" version="15.1"><zoom_level>10</zoom_level><help_text>Space for diagram notes</help_text><element><id>UMLClass</id><coordinates><x>750</x><y>270</y><w>400</w><h>340</h></coordinates><panel_attributes>MediaManager
 --
-- medias : Media
-- tags : map&lt;string, Tag&gt; // pour gérer les tags existant
-- playlists
+- movieManager : MovieManager
+- seriesManager : SeriesManager
 --
-+ addMovie()
-+ removeMovie()
-+ modifyMovie()
-+ addSerie()
-+ removeSerie()
-+ modifySerie()
-+ addSeason()
-+ removeSeason()
-+ modifySeason()
-+ addEpisode()
-+ removeEpisode()
-+ modifyEpisode()
-
-+ addPerson()
-+ removePerson()
-+ modifyPerson()
-
-+ modifyReview()
-
-+ addTagToMedia()
-+ removeTag()
-+ modifyTag()
-
-+ searchMedia(filter)
-
-+ importJSON()
-+ exportJSON()
-
-+ addPlaylist()
-+ modifyPlaylist()
-+ removePlaylist()
-
-
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1260</x><y>800</y><w>180</w><h>90</h></coordinates><panel_attributes>UserReview
++ getMovieManager() : MovieManager* 
++ getSerieManager() : SerieManager* 
++ searchAll(QString, MediaType) :
+   pair&lt;vector&lt;shared_ptr&lt;Movie&gt;&gt;,
+           vector&lt;shared_ptr&lt;Serie&gt;&gt;&gt;
++ filterByGenre(Genre, MediaType) :
+   pair&lt;vector&lt;shared_ptr&lt;Movie&gt;&gt;,
+           vector&lt;shared_ptr&lt;Serie&gt;&gt;&gt;
++ filterByViewState(ViewState, MediaType) :
+   pair&lt;vector&lt;shared_ptr&lt;Movie&gt;&gt;,
+   	   vector&lt;shared_ptr&lt;Serie&gt;&gt;&gt;
++ getTotalMediaCount() : int
++ getTotalWatchedCount() : int
++ getAverageRating() : float
++ getTotalEpisodes()  : int
++ getTotalWatchedEpisodes() : int
++ clearAll();
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1210</x><y>830</y><w>180</w><h>90</h></coordinates><panel_attributes>UserReview
 --
 - viewState
 - rating
 - commentaire
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1260</x><y>700</y><w>180</w><h>90</h></coordinates><panel_attributes>MediaInfo
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1210</x><y>730</y><w>180</w><h>90</h></coordinates><panel_attributes>MediaInfo
 --
 - name
 - description
 - releaseDate
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>900</x><y>700</y><w>180</w><h>100</h></coordinates><panel_attributes>Media
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>110</x><y>720</y><w>330</w><h>510</h></coordinates><panel_attributes>Media
 --
-- info : MediaInfo
+- info : ContentInfo
 - review : UserReview
-- genres
-- tags
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>560</x><y>700</y><w>180</w><h>350</h></coordinates><panel_attributes>&lt;&lt;enum&gt;&gt;
+- genres : set&lt;Genre&gt;
+- tags : set&lt;string&gt;
+--
++ getName() : string
++ getReleaseDate() : year_month_day
++ getViewState() : ViewState
++ getDescription() : string
+
++ getRating() : std::optional&lt;int&gt;
++ getComment() string
+
++ getGenres() : set&lt;Genre&gt;&amp;
++ getTags() : set&lt;string&gt;&amp;
+
++ setName(const std::string&amp; newName);
++ setReleaseDate(std::chrono::year_month_day newDate);
++ setViewState(ViewState newViewState);
++ setDescription(const std::string&amp; newDescription);
+
++ setRating(int newRating);
++ removeRating();
++ setComment(const std::string&amp; newComment);
+
++ addGenre(Genre newGenre);
++ removeGenre(Genre genreToRemove);
++ hasGenre(Genre genre) : bool
+
++ addTag(const std::string&amp; newTag)
++ removeTag(const std::string&amp; tagToRemove)
++ hasTag(const std::string&amp; tag) : bool
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>510</x><y>730</y><w>180</w><h>350</h></coordinates><panel_attributes>&lt;&lt;enum&gt;&gt;
 Genres
 --
 + Action
@@ -76,38 +86,33 @@ Genres
 + Thriller
 + War
 + Western
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>770</x><y>910</y><w>180</w><h>90</h></coordinates><panel_attributes>Movie
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>720</x><y>940</y><w>180</w><h>90</h></coordinates><panel_attributes>Movie
 --
 - actors
 - directors
 - cameo
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1030</x><y>910</y><w>180</w><h>90</h></coordinates><panel_attributes>Serie
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>980</x><y>940</y><w>180</w><h>90</h></coordinates><panel_attributes>Serie
 --
 - seasons
 - /mainActors
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1030</x><y>1210</y><w>180</w><h>140</h></coordinates><panel_attributes>Episode
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>980</x><y>1240</y><w>180</w><h>140</h></coordinates><panel_attributes>Episode
 --
 - number
-- name 
 - info
 - review
 - actors
 - directors
-- cameo
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1030</x><y>1050</y><w>180</w><h>110</h></coordinates><panel_attributes>Season
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>980</x><y>1080</y><w>180</w><h>110</h></coordinates><panel_attributes>Season
 --
 - number
-- name
 - info
-- /mainActors</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>770</x><y>1120</y><w>180</w><h>90</h></coordinates><panel_attributes>Person
+- review
+- episodes</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>720</x><y>1150</y><w>180</w><h>90</h></coordinates><panel_attributes>Person
 --
 - id
 - firstName
 - lastName
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1260</x><y>600</y><w>180</w><h>90</h></coordinates><panel_attributes>Tag
---
-- name
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>1110</x><y>990</y><w>30</w><h>80</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60</additional_attributes></element><element><id>Relation</id><coordinates><x>1110</x><y>1150</y><w>30</w><h>80</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60</additional_attributes></element><element><id>Relation</id><coordinates><x>980</x><y>790</y><w>160</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60;140;60;140;120</additional_attributes></element><element><id>Relation</id><coordinates><x>850</x><y>790</y><w>160</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>140;10;140;60;10;60;10;120</additional_attributes></element><element><id>Relation</id><coordinates><x>850</x><y>990</y><w>30</w><h>150</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;130</additional_attributes></element><element><id>Relation</id><coordinates><x>850</x><y>1200</y><w>200</w><h>120</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>180;100;10;100;10;10</additional_attributes></element><element><id>UMLClass</id><coordinates><x>1260</x><y>970</y><w>180</w><h>150</h></coordinates><panel_attributes>&lt;&lt;enum&gt;&gt;
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>1060</x><y>1020</y><w>30</w><h>80</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60</additional_attributes></element><element><id>Relation</id><coordinates><x>1060</x><y>1180</y><w>30</w><h>80</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;60</additional_attributes></element><element><id>Relation</id><coordinates><x>930</x><y>830</y><w>160</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>120;10;10;50;140;50;140;110</additional_attributes></element><element><id>Relation</id><coordinates><x>800</x><y>830</y><w>160</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>20;10;140;50;10;50;10;110</additional_attributes></element><element><id>Relation</id><coordinates><x>800</x><y>1020</y><w>30</w><h>150</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;130</additional_attributes></element><element><id>Relation</id><coordinates><x>800</x><y>1230</y><w>200</w><h>120</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>180;100;10;100;10;10</additional_attributes></element><element><id>UMLClass</id><coordinates><x>1210</x><y>1000</y><w>180</w><h>150</h></coordinates><panel_attributes>&lt;&lt;enum&gt;&gt;
 ViewState
 --
 + ToWatch
@@ -116,40 +121,43 @@ ViewState
 + ToRewatch
 + Dropped (Paused)
 + Upcoming
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>1070</x><y>640</y><w>210</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;110;110;110;110;10;190;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1070</x><y>740</y><w>210</w><h>30</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;190;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1070</x><y>740</y><w>210</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;110;10;110;110;190;110</additional_attributes></element><element><id>Relation</id><coordinates><x>1340</x><y>880</y><w>30</w><h>110</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;90</additional_attributes></element><element><id>UMLClass</id><coordinates><x>10</x><y>790</y><w>180</w><h>90</h></coordinates><panel_attributes>Filter
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>1080</x><y>760</y><w>150</w><h>40</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;130;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1080</x><y>770</y><w>150</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;40;50;10;50;110;130;110</additional_attributes></element><element><id>Relation</id><coordinates><x>1290</x><y>910</y><w>30</w><h>110</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;90</additional_attributes></element><element><id>Relation</id><coordinates><x>680</x><y>760</y><w>100</w><h>40</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>80;10;10;20</additional_attributes></element><element><id>Relation</id><coordinates><x>190</x><y>680</y><w>810</w><h>60</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>790;10;10;40</additional_attributes></element><element><id>UMLClass</id><coordinates><x>220</x><y>0</y><w>430</w><h>220</h></coordinates><panel_attributes>MovieManager
 --
+- movies : vector&lt;shared_ptr&lt;Movie&gt;&gt;
+--
++ addMovie(shared_ptr&lt;Movie&gt; movie) : int
++ removeMovie(int) : bool
++ getMovie(int) : shared_ptr&lt;Movie&gt; 
++ getMovieCount() : int
++ getAllMovies() : vector&lt;shared_ptr&lt;Movie&gt;&gt;&amp;
++ clear()
++ searchByTitle(QString&amp;) :  vector&lt;shared_ptr&lt;Movie&gt;&gt;
++ filterByGenre(Genre) : vector&lt;shared_ptr&lt;Movie&gt;&gt;
++ filterByViewState(ViewState) : vector&lt;shared_ptr&lt;Movie&gt;&gt;
++ getMovies() : vector&lt;shared_ptr&lt;Movie&gt;&gt;&amp; </panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1200</x><y>310</y><w>180</w><h>90</h></coordinates><panel_attributes>&lt;&lt;enum&gt;&gt;
+MediaType
+--
++ MOVIE
++ SERIE
++ ALL
 
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>1140</x><y>390</y><w>170</w><h>90</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;70;150;70;150;10</additional_attributes></element><element><id>UMLClass</id><coordinates><x>0</x><y>300</y><w>430</w><h>290</h></coordinates><panel_attributes>SeriesManager
 --
-+ matches()
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>730</x><y>740</y><w>190</w><h>30</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>170;10;10;10</additional_attributes></element><element><id>UMLClass</id><coordinates><x>300</x><y>680</y><w>180</w><h>90</h></coordinates><panel_attributes>TagFilter
+- series : vector&lt;shared_ptr&lt;Series&gt;&gt;
 --
-- tag
---
-+ TagFilter(tag)</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>300</x><y>790</y><w>180</w><h>90</h></coordinates><panel_attributes>GenreFilter
---
-- genre
---
-+ GenreFilter(genre)
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>300</x><y>990</y><w>200</w><h>90</h></coordinates><panel_attributes>RatingFilter
---
-- rating
-- compareOp
---
-+ RatingFilter(rating, compareOp)
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>300</x><y>890</y><w>180</w><h>90</h></coordinates><panel_attributes>DateFilter
---
-- date
--  compareOp  // &gt;, &lt; ou =
---
-+ DateFilter(date, compareOp)
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>980</x><y>560</y><w>30</w><h>160</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;10;140</additional_attributes></element><element><id>UMLClass</id><coordinates><x>300</x><y>580</y><w>180</w><h>90</h></coordinates><panel_attributes>AndFilter
---
-- filter1
-- filter2
---
-+ AndFilter(filter1, filter2)
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>180</x><y>830</y><w>140</w><h>30</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;120;10</additional_attributes></element><element><id>Relation</id><coordinates><x>180</x><y>830</y><w>140</w><h>230</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;50;10;50;210;120;210</additional_attributes></element><element><id>Relation</id><coordinates><x>180</x><y>830</y><w>140</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;10;50;10;50;110;120;110</additional_attributes></element><element><id>Relation</id><coordinates><x>180</x><y>720</y><w>140</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;120;50;120;50;10;120;10</additional_attributes></element><element><id>Relation</id><coordinates><x>180</x><y>620</y><w>140</w><h>240</h></coordinates><panel_attributes>lt=&lt;&lt;-</panel_attributes><additional_attributes>10;220;50;220;50;10;120;10</additional_attributes></element><element><id>UMLClass</id><coordinates><x>560</x><y>540</y><w>180</w><h>90</h></coordinates><panel_attributes>Playlist
---
-- name
-- medias : list&lt;Media&gt;
-</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>640</x><y>490</y><w>160</w><h>70</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>140;10;10;10;10;50</additional_attributes></element><element><id>Relation</id><coordinates><x>1200</x><y>490</y><w>160</w><h>130</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>10;10;140;10;140;110</additional_attributes></element></diagram>
++ addSerie(std::shared_ptr&lt;Serie&gt;) : int
++ removeSerie(int) : bool
++ getSerie(int index) : shared_ptr&lt;Serie&gt;
++ getSerieCount() : int
++ getAllSeries() : vector&lt;shared_ptr&lt;Serie&gt;&gt;&amp; 
++ clear();
++ searchByTitle(const QString&amp; query) : &lt;shared_ptr&lt;Serie&gt;&gt;
++ filterByGenre(Genre genre) : vector&lt;shared_ptr&lt;Serie&gt;&gt;
++ filterByViewState(ViewState state) : vector&lt;shared_ptr&lt;Serie&gt;&gt;
++ getInProgress() : vector&lt;shared_ptr&lt;Serie&gt;&gt;
++ getCompleted() : vector&lt;shared_ptr&lt;Serie&gt;&gt;
++ getTotalEpisodeCount() : int
++ getTotalWatchedEpisodes() : int
++ getOverallProgress() : float
++ getSeries() :  std::vector&lt;std::shared_ptr&lt;Serie&gt;&gt;&amp;
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>420</x><y>450</y><w>350</w><h>30</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>330;10;10;10</additional_attributes></element><element><id>Relation</id><coordinates><x>640</x><y>150</y><w>260</w><h>140</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;-</panel_attributes><additional_attributes>240;120;10;10</additional_attributes></element></diagram>
