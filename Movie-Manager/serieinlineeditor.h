@@ -39,6 +39,7 @@ public:
     bool validate() override;
     void setReadOnly(bool readOnly) override;
     void focusPrimaryField() override;
+    QPushButton* getSaveButton() const { return saveButton;}
 
 signals:
     void editRequested();

@@ -85,6 +85,14 @@ void MainWindow::setupUI() {
     movieListWidget->setAlternatingRowColors(true);
     movieLayout->addWidget(movieListWidget);
 
+    // Serie search box
+    serieSearchBox = new QLineEdit(this);
+    serieSearchBox->setPlaceholderText("Search series...");
+
+    // Movie search box
+    movieSearchBox = new QLineEdit(this);
+    movieSearchBox->setPlaceholderText("Search movies...");
+
     // Movie buttons (your existing buttons)
     QHBoxLayout* movieButtonLayout = new QHBoxLayout();
 
@@ -287,8 +295,18 @@ void MainWindow::setupUI() {
                            "• Episode-level management\n"
                            "• Ratings and comments\n"
                            "• JSON import/export\n"
-                           "• Search and filtering");
+                           "• Search and filtering"
+                           "Shortcuts:\n"
+                           "  Ctrl+S - Save\n"
+                           "  Ctrl+Q - Quit\n"
+                           "  Ctrl+F - Search\n"
+                           "  Ctrl+N - New Item\n"
+                           "  Delete - Delete Item\n"
+                           "  Esc - Cancel Editing"
+                           "Authors: Vergel, Yahaya");
     });
+
+    setupKeyboardShortcuts();
 }
 
 
@@ -1366,4 +1384,86 @@ void MainWindow::onDeleteEpisodeClicked()
     updateWindowTitle();
 
     statusBar()->showMessage("Episode deleted successfully", 3000);
+}
+
+
+void MainWindow::setupKeyboardShortcuts()
+{
+    // Ctrl+S - Save current editor
+    saveShortcut = new QShortcut(QKeySequence::Save, this);
+    connect(saveShortcut, &QShortcut::activated, this, [this]() {
+        if (currentEditorType == MOVIE_EDITOR && movieEditor->getSaveButton() &&
+            movieEditor->getSaveButton()->isVisible()) {
+            movieEditor->saveMedia();
+        } else if (currentEditorType == SERIE_EDITOR && serieEditor->getSaveButton() &&
+                   serieEditor->getSaveButton()->isVisible()) {
+            serieEditor->saveMedia();
+        } else if (currentEditorType == SEASON_EDITOR && seasonEditor->getSaveButton() &&
+                   seasonEditor->getSaveButton()->isVisible()) {
+            seasonEditor->saveMedia();
+        } else if (currentEditorType == EPISODE_EDITOR && episodeEditor->getSaveButton() &&
+                   episodeEditor->getSaveButton()->isVisible()) {
+            episodeEditor->saveMedia();
+        }
+        statusBar()->showMessage("Ctrl+S - Save", 1000);
+    });
+
+    // Ctrl+Q - Quit
+    quitShortcut = new QShortcut(QKeySequence::Quit, this);
+    connect(quitShortcut, &QShortcut::activated, this, &MainWindow::close);
+
+    // // Ctrl+F - Focus search
+    // searchShortcut = new QShortcut(QKeySequence::Find, this);
+    // connect(searchShortcut, &QShortcut::activated, this, [this]() {
+    //     if (tabWidget->currentIndex() == 0) {
+    //         movieSearchBox->setFocus();
+    //         movieSearchBox->selectAll();
+    //     } else {
+    //         serieSearchBox->setFocus();
+    //         serieSearchBox->selectAll();
+    //     }
+    //     statusBar()->showMessage("Ctrl+F - Search", 1000);
+    // });
+
+    // Ctrl+N - New item
+    newItemShortcut = new QShortcut(QKeySequence::New, this);
+    connect(newItemShortcut, &QShortcut::activated, this, [this]() {
+        if (tabWidget->currentIndex() == 0) {
+            onAddMovieClicked();
+        } else {
+            onAddSerieClicked();
+        }
+    });
+
+    // Delete - Delete selected item
+    deleteShortcut = new QShortcut(QKeySequence::Delete, this);
+    connect(deleteShortcut, &QShortcut::activated, this, [this]() {
+        if (tabWidget->currentIndex() == 0 && currentMovie) {
+            onDeleteMovieClicked();
+        } else if (currentEditorType == SERIE_EDITOR && currentSerie) {
+            onDeleteSerieClicked();
+        } else if (currentEditorType == SEASON_EDITOR && currentSeason) {
+            onDeleteSeasonClicked();
+        } else if (currentEditorType == EPISODE_EDITOR && currentEpisode) {
+            onDeleteEpisodeClicked();
+        }
+    });
+
+    // Escape - Cancel editing
+    cancelShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    connect(cancelShortcut, &QShortcut::activated, this, [this]() {
+        if (currentEditorType == MOVIE_EDITOR) {
+            movieEditor->cancelEdit();
+        } else if (currentEditorType == SERIE_EDITOR) {
+            serieEditor->cancelEdit();
+        } else if (currentEditorType == SEASON_EDITOR) {
+            seasonEditor->cancelEdit();
+        } else if (currentEditorType == EPISODE_EDITOR) {
+            episodeEditor->cancelEdit();
+        }
+    });
+
+    qDebug() << "Phase 3: Keyboard shortcuts enabled";
+    qDebug() << "  Ctrl+S: Save | Ctrl+Q: Quit | Ctrl+F: Search";
+    qDebug() << "  Ctrl+N: New | Delete: Delete | Esc: Cancel";
 }

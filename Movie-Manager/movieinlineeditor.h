@@ -45,6 +45,8 @@ public:
     void setReadOnly(bool readOnly) override;
     void focusPrimaryField() override;
 
+    QPushButton* getSaveButton() const { return saveButton; }
+
 signals:
     void editRequested();
     void saveRequested();

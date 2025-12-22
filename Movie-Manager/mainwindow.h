@@ -23,6 +23,7 @@
 #include "mediaeditorinterface.h"
 #include <memory>
 #include "jsonserializer.h"
+#include <QShortcut>
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -109,6 +110,7 @@ private:
     // Setup methods
     void setupUI();
     void createSampleData();
+    void setupKeyboardShortcuts();
 
     // Movie methods
     void refreshMovieList();
@@ -134,7 +136,11 @@ private:
     QString getImportFilePath() const;
     bool confirmImport(const QString& type, int count) const;
 
+
+
 private:
+    QLineEdit* movieSearchBox;
+
     Ui::MainWindow *ui;
     MediaManager *mediaManager;  //  replaces MovieManager
 
@@ -169,6 +175,14 @@ private:
     QTextEdit *descriptionTextEdit;
 
     QWidget *centralWidget;
+
+    QShortcut* saveShortcut;
+    QShortcut* quitShortcut;
+    // QShortcut* searchShortcut;
+    QShortcut* newItemShortcut;
+    QShortcut* deleteShortcut;
+    QShortcut* editShortcut;
+    QShortcut* cancelShortcut;
 };
 
 #endif // MAINWINDOW_H
