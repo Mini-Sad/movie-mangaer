@@ -37,6 +37,13 @@ public:
                            const QString& filePath);
     static std::vector<std::shared_ptr<Serie>> loadSeries(const QString& filePath);
 
+
+    // File-based save/load methods
+    static void saveMoviesToFile(const std::vector<std::shared_ptr<Movie>>& movies, const QString& filePath);
+    static void saveSeriesToFile(const std::vector<std::shared_ptr<Serie>>& series, const QString& filePath);
+    static std::vector<std::shared_ptr<Movie>> loadMoviesFromFile(const QString& filePath);
+    static std::vector<std::shared_ptr<Serie>> loadSeriesFromFile(const QString& filePath);
+
 private:
     // Convert movie to JSON
     static QJsonObject movieToJson(const std::shared_ptr<Movie>& movie);

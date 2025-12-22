@@ -113,6 +113,8 @@ public:
      */
     float getOverallProgress() const;
 
+    const std::vector<std::shared_ptr<Serie>>& getSeries() const { return series; }
+
 signals:
     /**
      * @brief Emitted when a serie is added

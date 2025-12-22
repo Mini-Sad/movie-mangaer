@@ -46,6 +46,13 @@ private slots:
     // Episode interaction
     void onEpisodeDoubleClicked(QTreeWidgetItem* item, int column);
 
+    // Import/Export slots
+    void onExportMoviesClicked();
+    void onExportSeriesClicked();
+    void onImportMoviesClicked();
+    void onImportSeriesClicked();
+    void onExportAllClicked();
+
 private:
     // Setup methods
     void setupUI();
@@ -73,6 +80,11 @@ private:
     QString getSeriesSaveFilePath() const;
     void saveToJson();
     void loadFromJson();
+
+    // Import/Export helpers
+    QString getExportFilePath(const QString& defaultName) const;
+    QString getImportFilePath() const;
+    bool confirmImport(const QString& type, int count) const;
 
 private:
     Ui::MainWindow *ui;

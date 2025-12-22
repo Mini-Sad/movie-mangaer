@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include <QDebug>
 #include <chrono>
+#include <stdexcept>
 
 bool JsonSerializer::saveMovies(const std::vector<std::shared_ptr<Movie>>& movies,
                                 const QString& filePath)
@@ -530,4 +531,105 @@ Episode JsonSerializer::jsonToEpisode(const QJsonObject& json) {
     }
 
     return episode;
+}
+
+
+// ===== FILE OPERATIONS =====
+
+void JsonSerializer::saveMoviesToFile(const std::vector<std::shared_ptr<Movie>>& movies, const QString& filePath)
+{
+    QJsonArray moviesArray;
+
+    for (const auto& movie : movies) {
+        moviesArray.append(movieToJson(movie));
+    }
+
+    QJsonDocument doc(moviesArray);
+    QFile file(filePath);
+
+    if (!file.open(QIODevice::WriteOnly)) {
+        throw std::runtime_error("Failed to open file for writing: " + filePath.toStdString());
+    }
+
+    file.write(doc.toJson(QJsonDocument::Indented));
+    file.close();
+}
+
+void JsonSerializer::saveSeriesToFile(const std::vector<std::shared_ptr<Serie>>& series, const QString& filePath)
+{
+    QJsonArray seriesArray;
+
+    for (const auto& serie : series) {
+        seriesArray.append(serieToJson(serie));
+    }
+
+    QJsonDocument doc(seriesArray);
+    QFile file(filePath);
+
+    if (!file.open(QIODevice::WriteOnly)) {
+        throw std::runtime_error("Failed to open file for writing: " + filePath.toStdString());
+    }
+
+    file.write(doc.toJson(QJsonDocument::Indented));
+    file.close();
+}
+
+std::vector<std::shared_ptr<Movie>> JsonSerializer::loadMoviesFromFile(const QString& filePath)
+{
+    std::vector<std::shared_ptr<Movie>> movies;
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        throw std::runtime_error("Failed to open file for reading: " + filePath.toStdString());
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    QJsonDocument doc = QJsonDocument::fromJson(data);
+    if (!doc.isArray()) {
+        throw std::runtime_error("Invalid JSON format: expected array");
+    }
+
+    QJsonArray moviesArray = doc.array();
+    for (const QJsonValue& value : moviesArray) {
+        if (value.isObject()) {
+            auto movie = jsonToMovie(value.toObject());
+            if (movie) {
+                movies.push_back(movie);
+            }
+        }
+    }
+
+    return movies;
+}
+
+std::vector<std::shared_ptr<Serie>> JsonSerializer::loadSeriesFromFile(const QString& filePath)
+{
+    std::vector<std::shared_ptr<Serie>> series;
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        throw std::runtime_error("Failed to open file for reading: " + filePath.toStdString());
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    QJsonDocument doc = QJsonDocument::fromJson(data);
+    if (!doc.isArray()) {
+        throw std::runtime_error("Invalid JSON format: expected array");
+    }
+
+    QJsonArray seriesArray = doc.array();
+    for (const QJsonValue& value : seriesArray) {
+        if (value.isObject()) {
+            auto serie = jsonToSerie(value.toObject());
+            if (serie) {
+                series.push_back(serie);
+            }
+        }
+    }
+
+    return series;
 }

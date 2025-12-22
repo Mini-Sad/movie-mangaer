@@ -3,6 +3,7 @@
 #include "movieeditdialog.h"
 #include "serieeditdialog.h"
 #include "jsonserializer.h"
+#include <QFileDialog>
 #include <QSplitter>
 #include <QGroupBox>
 #include <QFormLayout>
@@ -10,6 +11,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QStandardPaths>
+#include <QShortcut>
 #include <QHeaderView>
 
 MainWindow::MainWindow(QWidget *parent)
@@ -220,11 +222,50 @@ void MainWindow::setupUI() {
     connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
             this, &MainWindow::refreshSerieTree);
 
-    // Auto-save on changes (ADD THESE)
+    // Auto-save on changes
     connect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
             this, &MainWindow::saveToJson);
     connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
             this, &MainWindow::saveToJson);
+
+    // Create menu bar
+    QMenuBar *menuBar = new QMenuBar(this);
+    setMenuBar(menuBar);
+
+    // File menu
+    QMenu *fileMenu = menuBar->addMenu("&File");
+
+    QAction *exportMoviesAction = fileMenu->addAction("Export Movies...");
+    QAction *exportSeriesAction = fileMenu->addAction("Export Series...");
+    QAction *exportAllAction = fileMenu->addAction("Export All (Backup)...");
+    fileMenu->addSeparator();
+    QAction *importMoviesAction = fileMenu->addAction("Import Movies...");
+    QAction *importSeriesAction = fileMenu->addAction("Import Series...");
+    fileMenu->addSeparator();
+    QAction *exitAction = fileMenu->addAction("E&xit");
+
+    // Help menu
+    QMenu *helpMenu = menuBar->addMenu("&Help");
+    QAction *aboutAction = helpMenu->addAction("About");
+
+    // Connect file menu actions
+    connect(exportMoviesAction, &QAction::triggered, this, &MainWindow::onExportMoviesClicked);
+    connect(exportSeriesAction, &QAction::triggered, this, &MainWindow::onExportSeriesClicked);
+    connect(exportAllAction, &QAction::triggered, this, &MainWindow::onExportAllClicked);
+    connect(importMoviesAction, &QAction::triggered, this, &MainWindow::onImportMoviesClicked);
+    connect(importSeriesAction, &QAction::triggered, this, &MainWindow::onImportSeriesClicked);
+    connect(exitAction, &QAction::triggered, this, &QMainWindow::close);
+    connect(aboutAction, &QAction::triggered, this, [this]() {
+        QMessageBox::about(this, "About Media Manager",
+                           "Media Library Manager v2.0\n\n"
+                           "A comprehensive tool for managing your movies and TV series collection.\n\n"
+                           "Features:\n"
+                           "• Movie and series tracking\n"
+                           "• Episode-level management\n"
+                           "• Ratings and comments\n"
+                           "• JSON import/export\n"
+                           "• Search and filtering");
+    });
 }
 
 
@@ -1015,4 +1056,248 @@ void MainWindow::loadFromJson() {
             this, &MainWindow::saveToJson);
     connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
             this, &MainWindow::saveToJson);
+}
+
+// ===== IMPORT/EXPORT METHODS =====
+
+QString MainWindow::getExportFilePath(const QString& defaultName) const
+{
+    QString defaultPath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    defaultPath += "/" + defaultName;
+
+    QString filePath = QFileDialog::getSaveFileName(
+        const_cast<MainWindow*>(this),
+        "Export to JSON",
+        defaultPath,
+        "JSON Files (*.json);;All Files (*)"
+        );
+
+    return filePath;
+}
+
+QString MainWindow::getImportFilePath() const
+{
+    QString defaultPath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+
+    QString filePath = QFileDialog::getOpenFileName(
+        const_cast<MainWindow*>(this),
+        "Import from JSON",
+        defaultPath,
+        "JSON Files (*.json);;All Files (*)"
+        );
+
+    return filePath;
+}
+
+bool MainWindow::confirmImport(const QString& type, int count) const
+{
+    auto reply = QMessageBox::question(
+        const_cast<MainWindow*>(this),
+        "Confirm Import",
+        QString("Import %1 %2?\n\n"
+                "Choose:\n"
+                "• Yes - Merge with existing collection (keep both)\n"
+                "• No - Replace existing collection (delete current)")
+            .arg(count)
+            .arg(type),
+        QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel
+        );
+
+    return reply != QMessageBox::Cancel;
+}
+
+void MainWindow::onExportMoviesClicked()
+{
+    QString filePath = getExportFilePath("my_movies.json");
+    if (filePath.isEmpty()) return;
+
+    try {
+        JsonSerializer::saveMoviesToFile(mediaManager->getMovieManager()->getMovies(), filePath);
+
+        QMessageBox::information(this, "Export Successful",
+                                 QString("Exported %1 movies to:\n%2")
+                                     .arg(mediaManager->getMovieManager()->getMovieCount())
+                                     .arg(filePath));
+    }
+    catch (const std::exception& e) {
+        QMessageBox::critical(this, "Export Failed",
+                              QString("Failed to export movies:\n%1").arg(e.what()));
+    }
+}
+
+void MainWindow::onExportSeriesClicked()
+{
+    QString filePath = getExportFilePath("my_series.json");
+    if (filePath.isEmpty()) return;
+
+    try {
+        JsonSerializer::saveSeriesToFile(mediaManager->getSerieManager()->getSeries(), filePath);
+
+        QMessageBox::information(this, "Export Successful",
+                                 QString("Exported %1 series to:\n%2")
+                                     .arg(mediaManager->getSerieManager()->getSerieCount())
+                                     .arg(filePath));
+    }
+    catch (const std::exception& e) {
+        QMessageBox::critical(this, "Export Failed",
+                              QString("Failed to export series:\n%1").arg(e.what()));
+    }
+}
+
+void MainWindow::onImportMoviesClicked()
+{
+    QString filePath = getImportFilePath();
+    if (filePath.isEmpty()) return;
+
+    try {
+        // Load movies from file
+        auto importedMovies = JsonSerializer::loadMoviesFromFile(filePath);
+
+        if (importedMovies.empty()) {
+            QMessageBox::warning(this, "Import Warning", "No movies found in the selected file.");
+            return;
+        }
+
+        // Ask user: merge or replace
+        auto reply = QMessageBox::question(this, "Import Mode",
+                                           QString("Found %1 movies in file.\n\n"
+                                                   "How do you want to import?\n\n"
+                                                   "• Yes - Merge (add to existing collection)\n"
+                                                   "• No - Replace (delete current movies)")
+                                               .arg(importedMovies.size()),
+                                           QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+
+        if (reply == QMessageBox::Cancel) return;
+
+        if (reply == QMessageBox::No) {
+            // Replace mode - clear existing movies
+            auto confirm = QMessageBox::warning(this, "Confirm Replace",
+                                                QString("This will DELETE all %1 existing movies!\n\n"
+                                                        "Are you sure?")
+                                                    .arg(mediaManager->getMovieManager()->getMovieCount()),
+                                                QMessageBox::Yes | QMessageBox::No);
+
+            if (confirm != QMessageBox::Yes) return;
+
+            // Clear existing
+            auto& movies = mediaManager->getMovieManager()->getMovies();
+            while (!movies.empty()) {
+                mediaManager->getMovieManager()->removeMovie(0);  // Remove by index
+            }
+        }
+
+        // Add imported movies
+        int addedCount = 0;
+        for (const auto& movie : importedMovies) {
+            mediaManager->getMovieManager()->addMovie(movie);
+            addedCount++;
+        }
+
+        refreshMovieList();
+        saveToJson();
+
+        QMessageBox::information(this, "Import Successful",
+                                 QString("Successfully imported %1 movies from:\n%2")
+                                     .arg(addedCount)
+                                     .arg(filePath));
+    }
+    catch (const std::exception& e) {
+        QMessageBox::critical(this, "Import Failed",
+                              QString("Failed to import movies:\n%1").arg(e.what()));
+    }
+}
+
+void MainWindow::onImportSeriesClicked()
+{
+    QString filePath = getImportFilePath();
+    if (filePath.isEmpty()) return;
+
+    try {
+        // Load series from file
+        auto importedSeries = JsonSerializer::loadSeriesFromFile(filePath);
+
+        if (importedSeries.empty()) {
+            QMessageBox::warning(this, "Import Warning", "No series found in the selected file.");
+            return;
+        }
+
+        // Ask user: merge or replace
+        auto reply = QMessageBox::question(this, "Import Mode",
+                                           QString("Found %1 series in file.\n\n"
+                                                   "How do you want to import?\n\n"
+                                                   "• Yes - Merge (add to existing collection)\n"
+                                                   "• No - Replace (delete current series)")
+                                               .arg(importedSeries.size()),
+                                           QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+
+        if (reply == QMessageBox::Cancel) return;
+
+        if (reply == QMessageBox::No) {
+            // Replace mode - clear existing series
+            auto confirm = QMessageBox::warning(this, "Confirm Replace",
+                                                QString("This will DELETE all %1 existing series!\n\n"
+                                                        "Are you sure?")
+                                                    .arg(mediaManager->getSerieManager()->getSerieCount()),
+                                                QMessageBox::Yes | QMessageBox::No);
+
+            if (confirm != QMessageBox::Yes) return;
+
+            // Clear existing
+            auto& series = mediaManager->getSerieManager()->getSeries();
+            while (!series.empty()) {
+                mediaManager->getSerieManager()->removeSerie(0);  // Remove by index
+            }
+        }
+
+        // Add imported series
+        int addedCount = 0;
+        for (const auto& serie : importedSeries) {
+            mediaManager->getSerieManager()->addSerie(serie);
+            addedCount++;
+        }
+
+        refreshSerieTree();
+        saveToJson();
+
+        QMessageBox::information(this, "Import Successful",
+                                 QString("Successfully imported %1 series from:\n%2")
+                                     .arg(addedCount)
+                                     .arg(filePath));
+    }
+    catch (const std::exception& e) {
+        QMessageBox::critical(this, "Import Failed",
+                              QString("Failed to import series:\n%1").arg(e.what()));
+    }
+}
+
+void MainWindow::onExportAllClicked()
+{
+    QString dirPath = QFileDialog::getExistingDirectory(
+        this,
+        "Choose Export Folder",
+        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
+        );
+
+    if (dirPath.isEmpty()) return;
+
+    try {
+        QString moviesPath = dirPath + "/movies_backup.json";
+        QString seriesPath = dirPath + "/series_backup.json";
+
+        JsonSerializer::saveMoviesToFile(mediaManager->getMovieManager()->getMovies(), moviesPath);
+        JsonSerializer::saveSeriesToFile(mediaManager->getSerieManager()->getSeries(), seriesPath);
+
+        QMessageBox::information(this, "Export Successful",
+                                 QString("Backup created successfully!\n\n"
+                                         "Movies: %1\n"
+                                         "Series: %2\n\n"
+                                         "Location: %3")
+                                     .arg(mediaManager->getMovieManager()->getMovieCount())
+                                     .arg(mediaManager->getSerieManager()->getSerieCount())
+                                     .arg(dirPath));
+    }
+    catch (const std::exception& e) {
+        QMessageBox::critical(this, "Export Failed",
+                              QString("Failed to create backup:\n%1").arg(e.what()));
+    }
 }
