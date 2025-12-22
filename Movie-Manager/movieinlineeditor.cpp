@@ -13,6 +13,7 @@ MovieInlineEditor::MovieInlineEditor(QWidget *parent)
     : QWidget(parent)
     , movie(nullptr)
     , editState(new EditState(this))
+    , deleteButton(nullptr)
 {
     setupUI();
     connectSignals();
@@ -54,9 +55,13 @@ void MovieInlineEditor::setupUI()
     cancelButton->setStyleSheet("background-color: #757575; color: white; padding: 8px;");
     cancelButton->setVisible(false);
 
+    deleteButton = new QPushButton("Delete", this);
+    deleteButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
+
     toolbarLayout->addWidget(editButton);
     toolbarLayout->addWidget(saveButton);
     toolbarLayout->addWidget(cancelButton);
+    toolbarLayout->addWidget(deleteButton);
     toolbarLayout->addStretch();
 
     mainLayout->addLayout(toolbarLayout);
@@ -227,6 +232,7 @@ void MovieInlineEditor::connectSignals()
     connect(editButton, &QPushButton::clicked, this, &MovieInlineEditor::onEditClicked);
     connect(saveButton, &QPushButton::clicked, this, &MovieInlineEditor::onSaveClicked);
     connect(cancelButton, &QPushButton::clicked, this, &MovieInlineEditor::onCancelClicked);
+    connect(deleteButton, &QPushButton::clicked, this, &MovieInlineEditor::onDeleteClicked);
 
     // Field change tracking
     connect(nameEdit, &QLineEdit::textChanged, this, &MovieInlineEditor::onFieldChanged);
@@ -477,9 +483,11 @@ void MovieInlineEditor::updateButtonStates()
     editButton->setVisible(!isEditing);
     saveButton->setVisible(isEditing);
     cancelButton->setVisible(isEditing);
+    deleteButton->setVisible(true);
 
-    saveButton->setEnabled(dirty);
-
+    if (deleteButton) {  // NULL CHECK
+        deleteButton->setVisible(true);
+    }
     // Visual feedback for dirty state
     if (dirty && isEditing) {
         saveButton->setStyleSheet("background-color: #4CAF50; color: white; padding: 8px; font-weight: bold;");
@@ -590,5 +598,23 @@ void MovieInlineEditor::onRemoveDirectorClicked()
         movie->removeDirector(directors[currentRow]);
         delete directorList->takeItem(currentRow);
         onFieldChanged();
+    }
+}
+
+
+void MovieInlineEditor::onDeleteClicked()
+{
+    if (!movie) return;
+
+    QString name = QString::fromStdString(movie->getName());
+    auto reply = QMessageBox::question(
+        this,
+        "Delete Movie?",
+        QString("Are you sure you want to delete \"%1\"?").arg(name),
+        QMessageBox::Yes | QMessageBox::No
+        );
+
+    if (reply == QMessageBox::Yes) {
+        emit deleteRequested();
     }
 }

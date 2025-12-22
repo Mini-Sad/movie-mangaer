@@ -13,6 +13,7 @@ SerieInlineEditor::SerieInlineEditor(QWidget *parent)
     : QWidget(parent)
     , serie(nullptr)
     , editState(new EditState(this))
+    , deleteButton(nullptr)
 {
     setupUI();
     connectSignals();
@@ -51,9 +52,17 @@ void SerieInlineEditor::setupUI()
     cancelButton->setStyleSheet("background-color: #757575; color: white; padding: 8px;");
     cancelButton->setVisible(false);
 
+    deleteButton = new QPushButton("Delete", this);
+    deleteButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
+
+    if (deleteButton) {  // NULL CHECK
+        deleteButton->setVisible(true);
+    }
+
     toolbarLayout->addWidget(editButton);
     toolbarLayout->addWidget(saveButton);
     toolbarLayout->addWidget(cancelButton);
+    toolbarLayout->addWidget(deleteButton);
     toolbarLayout->addStretch();
 
     mainLayout->addLayout(toolbarLayout);
@@ -128,11 +137,11 @@ void SerieInlineEditor::setupUI()
 
     QHBoxLayout* seasonBtnLayout = new QHBoxLayout();
     addSeasonBtn = new QPushButton("Add Season", this);
-    editSeasonBtn = new QPushButton("Edit Season", this);
+    // editSeasonBtn = new QPushButton("Edit Season", this);
     removeSeasonBtn = new QPushButton("Remove Season", this);
 
     seasonBtnLayout->addWidget(addSeasonBtn);
-    seasonBtnLayout->addWidget(editSeasonBtn);
+    // seasonBtnLayout->addWidget(editSeasonBtn);
     seasonBtnLayout->addWidget(removeSeasonBtn);
     seasonBtnLayout->addStretch();
 
@@ -238,7 +247,7 @@ void SerieInlineEditor::connectSignals()
     }
 
     connect(addSeasonBtn, &QPushButton::clicked, this, &SerieInlineEditor::onAddSeasonClicked);
-    connect(editSeasonBtn, &QPushButton::clicked, this, &SerieInlineEditor::onEditSeasonClicked);
+    connect(deleteButton, &QPushButton::clicked, this, &SerieInlineEditor::onDeleteClicked);
     connect(removeSeasonBtn, &QPushButton::clicked, this, &SerieInlineEditor::onRemoveSeasonClicked);
 }
 
@@ -446,7 +455,7 @@ void SerieInlineEditor::setReadOnly(bool readOnly)
     }
 
     addSeasonBtn->setEnabled(!readOnly);
-    editSeasonBtn->setEnabled(!readOnly);
+    // editSeasonBtn->setEnabled(!readOnly);
     removeSeasonBtn->setEnabled(!readOnly);
 
     updateButtonStates();
@@ -520,18 +529,6 @@ void SerieInlineEditor::onAddSeasonClicked()
     onFieldChanged();
 }
 
-void SerieInlineEditor::onEditSeasonClicked()
-{
-    QTreeWidgetItem* item = seasonTree->currentItem();
-    if (!item || !serie) return;
-
-    int seasonNum = item->data(0, Qt::UserRole).toInt();
-    Season* season = serie->getSeason(seasonNum);
-
-    if (season) {
-        emit editSeasonRequested(season);
-    }
-}
 
 void SerieInlineEditor::onRemoveSeasonClicked()
 {
@@ -549,5 +546,22 @@ void SerieInlineEditor::onRemoveSeasonClicked()
         loadSeasons();
         updateProgressBar();
         onFieldChanged();
+    }
+}
+
+void SerieInlineEditor::onDeleteClicked()
+{
+    if (!serie) return;
+
+    QString name = QString::fromStdString(serie->getName());
+    auto reply = QMessageBox::question(
+        this,
+        "Delete Series?",
+        QString("Are you sure you want to delete \"%1\" and all its seasons/episodes?").arg(name),
+        QMessageBox::Yes | QMessageBox::No
+        );
+
+    if (reply == QMessageBox::Yes) {
+        emit deleteRequested();
     }
 }

@@ -22,7 +22,6 @@
 #include "episodeinlineeditor.h"
 #include "mediaeditorinterface.h"
 #include <memory>
-#include "movieeditdialog.h"
 #include "jsonserializer.h"
 
 QT_BEGIN_NAMESPACE
@@ -70,6 +69,9 @@ private slots:
     void onSeasonEditorSaved();
     void onEpisodeEditorSaved();
 
+    void onDeleteSeasonClicked();
+    void onDeleteEpisodeClicked();
+
 private:
 
     // === Inline Editors ===
@@ -78,7 +80,7 @@ private:
     SeasonInlineEditor* seasonEditor;
     EpisodeInlineEditor* episodeEditor;
 
-    // === NEW: Edit State Management ===
+    // === Edit State Management ===
     EditState* currentEditState;
     QStackedWidget* editorStack;  // Will replace current detail panel
 
@@ -144,16 +146,16 @@ private:
     QListWidget *movieListWidget;   //
     QLineEdit *searchLineEdit;      //
     QPushButton *addMovieButton;    //
-    QPushButton *editButton;        //
-    QPushButton *deleteButton;      //
+    // QPushButton *editButton;        //
+    // QPushButton *deleteButton;      //
 
     // Serie UI (new widgets)
     QWidget *serieTab;
     QTreeWidget *serieTree;
     QLineEdit *serieSearchBox;
     QPushButton *addSerieButton;
-    QPushButton *editSerieButton;
-    QPushButton *deleteSerieButton;
+    // QPushButton *editSerieButton;
+    // QPushButton *deleteSerieButton;
 
     // Shared details panel
     QLabel *titleLabel;

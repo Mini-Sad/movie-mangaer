@@ -43,6 +43,7 @@ signals:
     void cancelRequested();
     void dataChanged();
     void editEpisodeRequested(Episode* episode);
+    void deleteRequested();
 
 private slots:
     void onEditClicked();
@@ -51,8 +52,8 @@ private slots:
     void onFieldChanged();
 
     void onAddEpisodeClicked();
-    void onEditEpisodeClicked();
     void onRemoveEpisodeClicked();
+    void onDeleteClicked();
 
 private:
     std::shared_ptr<Serie> parentSerie;
@@ -64,6 +65,7 @@ private:
     QPushButton* editButton;
     QPushButton* saveButton;
     QPushButton* cancelButton;
+    QPushButton* deleteButton;
 
     QSpinBox* seasonNumberSpin;
     QLineEdit* seasonNameEdit;
@@ -76,7 +78,6 @@ private:
 
     QListWidget* episodeList;
     QPushButton* addEpisodeBtn;
-    QPushButton* editEpisodeBtn;
     QPushButton* removeEpisodeBtn;
 
     void setupUI();

@@ -1,7 +1,5 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-#include "movieeditdialog.h"
-#include "serieeditdialog.h"
 #include "jsonserializer.h"
 #include "serieinlineeditor.h"
 #include <QFileDialog>
@@ -89,16 +87,6 @@ void MainWindow::setupUI() {
 
     // Movie buttons (your existing buttons)
     QHBoxLayout* movieButtonLayout = new QHBoxLayout();
-    editButton = new QPushButton("✏️ Edit", this);
-    deleteButton = new QPushButton("🗑️ Delete", this);
-    editButton->setStyleSheet("background-color: #1976d2; color: white; padding: 8px;");
-    deleteButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
-    editButton->setEnabled(false);
-    deleteButton->setEnabled(false);
-    movieButtonLayout->addStretch();
-    movieButtonLayout->addWidget(editButton);
-    movieButtonLayout->addWidget(deleteButton);
-    movieLayout->addLayout(movieButtonLayout);
 
     tabWidget->addTab(movieTab, "🎬 Movies");
 
@@ -126,16 +114,6 @@ void MainWindow::setupUI() {
 
     // Serie buttons
     QHBoxLayout* serieButtonLayout = new QHBoxLayout();
-    editSerieButton = new QPushButton("✏️ Edit", this);
-    deleteSerieButton = new QPushButton("🗑️ Delete", this);
-    editSerieButton->setStyleSheet("background-color: #1976d2; color: white; padding: 8px;");
-    deleteSerieButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
-    editSerieButton->setEnabled(false);
-    deleteSerieButton->setEnabled(false);
-    serieButtonLayout->addStretch();
-    serieButtonLayout->addWidget(editSerieButton);
-    serieButtonLayout->addWidget(deleteSerieButton);
-    serieLayout->addLayout(serieButtonLayout);
 
     tabWidget->addTab(serieTab, "📺 Series");
 
@@ -208,10 +186,6 @@ void MainWindow::setupUI() {
             this, &MainWindow::onSearchTextChanged);
     connect(addMovieButton, &QPushButton::clicked,
             this, &MainWindow::onAddMovieClicked);
-    connect(editButton, &QPushButton::clicked,
-            this, &MainWindow::onEditMovieClicked);
-    connect(deleteButton, &QPushButton::clicked,
-            this, &MainWindow::onDeleteMovieClicked);
 
     // Serie signals (new)
     connect(serieTree, &QTreeWidget::currentItemChanged,
@@ -222,10 +196,18 @@ void MainWindow::setupUI() {
             this, &MainWindow::onSerieSearchTextChanged);
     connect(addSerieButton, &QPushButton::clicked,
             this, &MainWindow::onAddSerieClicked);
-    connect(editSerieButton, &QPushButton::clicked,
-            this, &MainWindow::onEditSerieClicked);
-    connect(deleteSerieButton, &QPushButton::clicked,
+
+    // Serie editor -
+    connect(serieEditor, &SerieInlineEditor::deleteRequested,
             this, &MainWindow::onDeleteSerieClicked);
+
+    // Season editor -
+    connect(seasonEditor, &SeasonInlineEditor::deleteRequested,
+            this, &MainWindow::onDeleteSeasonClicked);
+
+    // Episode editor
+    connect(episodeEditor, &EpisodeInlineEditor::deleteRequested,
+            this, &MainWindow::onDeleteEpisodeClicked);
 
     // Connect signals (add serie auto-save)
     connect(mediaManager->getMovieManager(), &MovieManager::dataChanged,
@@ -261,6 +243,10 @@ void MainWindow::setupUI() {
             this, &MainWindow::onEpisodeEditorSaved);
     connect(episodeEditor, &EpisodeInlineEditor::dataChanged,
             this, &MainWindow::refreshSerieTree);
+
+    connect(movieEditor, &MovieInlineEditor::deleteRequested,
+            this, &MainWindow::onDeleteMovieClicked);
+
 
     qDebug() << "Phase 2: All InlineEditors integrated (Movie/Serie/Season/Episode)";
 
@@ -443,8 +429,6 @@ void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *prev
     if (!current) {
         // No selection - show placeholder
         editorStack->setCurrentIndex(4);
-        editButton->setEnabled(false);
-        deleteButton->setEnabled(false);
         return;
     }
 
@@ -464,13 +448,8 @@ void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *prev
         // Update window title
         updateWindowTitle();
 
-        // Enable buttons
-        editButton->setEnabled(true);
-        deleteButton->setEnabled(true);
     } else {
         editorStack->setCurrentIndex(4);
-        editButton->setEnabled(false);
-        deleteButton->setEnabled(false);
     }
 }
 
@@ -650,8 +629,6 @@ void MainWindow::onSerieSelected()
 
     if (!item) {
         editorStack->setCurrentIndex(4);  // Placeholder
-        editSerieButton->setEnabled(false);
-        deleteSerieButton->setEnabled(false);
         return;
     }
 
@@ -660,8 +637,6 @@ void MainWindow::onSerieSelected()
 
     if (!serie) {
         editorStack->setCurrentIndex(4);
-        editSerieButton->setEnabled(false);
-        deleteSerieButton->setEnabled(false);
         return;
     }
 
@@ -677,9 +652,6 @@ void MainWindow::onSerieSelected()
         serieEditor->setSerie(serie);
         editorStack->setCurrentIndex(1);  // Serie editor
 
-        editSerieButton->setEnabled(true);
-        deleteSerieButton->setEnabled(true);
-
     } else if (type == "SEASON") {
         currentEditorType = SEASON_EDITOR;
 
@@ -693,9 +665,6 @@ void MainWindow::onSerieSelected()
         } else {
             editorStack->setCurrentIndex(4);
         }
-
-        editSerieButton->setEnabled(false);
-        deleteSerieButton->setEnabled(false);
 
     } else if (type == "EPISODE") {
         currentEditorType = EPISODE_EDITOR;
@@ -719,8 +688,6 @@ void MainWindow::onSerieSelected()
             editorStack->setCurrentIndex(4);
         }
 
-        editSerieButton->setEnabled(false);
-        deleteSerieButton->setEnabled(false);
     }
 
     updateWindowTitle();
@@ -1359,4 +1326,44 @@ void MainWindow::onEpisodeEditorSaved()
     saveToJson();
     updateWindowTitle();
     statusBar()->showMessage("Episode saved successfully", 3000);
+}
+
+void MainWindow::onDeleteSeasonClicked()
+{
+    if (!currentSerie || !currentSeason) return;
+
+    int seasonNum = currentSeason->getNumber();
+
+    // Remove from serie
+    currentSerie->removeSeason(seasonNum);
+
+    // Clear selection
+    currentSeason = nullptr;
+    editorStack->setCurrentIndex(4);  // Placeholder
+
+    refreshSerieTree();
+    saveToJson();
+    updateWindowTitle();
+
+    statusBar()->showMessage("Season deleted successfully", 3000);
+}
+
+void MainWindow::onDeleteEpisodeClicked()
+{
+    if (!currentSerie || !currentSeason || !currentEpisode) return;
+
+    int episodeNum = currentEpisode->getNumber();
+
+    // Remove from season
+    currentSeason->removeEpisode(episodeNum);
+
+    // Clear selection
+    currentEpisode = nullptr;
+    editorStack->setCurrentIndex(4);  // Placeholder
+
+    refreshSerieTree();
+    saveToJson();
+    updateWindowTitle();
+
+    statusBar()->showMessage("Episode deleted successfully", 3000);
 }

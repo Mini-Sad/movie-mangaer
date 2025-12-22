@@ -50,12 +50,13 @@ signals:
     void saveRequested();
     void cancelRequested();
     void dataChanged();  // Emitted after successful save
+    void deleteRequested();
 
 private slots:
     void onEditClicked();
     void onSaveClicked();
     void onCancelClicked();
-
+    void onDeleteClicked();
     void onFieldChanged();  // Track changes to any field
 
     // Person list management
@@ -74,6 +75,7 @@ private:
     QPushButton* editButton;
     QPushButton* saveButton;
     QPushButton* cancelButton;
+    QPushButton* deleteButton;
 
     // Basic info
     QLineEdit* nameEdit;

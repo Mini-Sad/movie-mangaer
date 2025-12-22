@@ -43,12 +43,14 @@ signals:
     void saveRequested();
     void cancelRequested();
     void dataChanged();
+    void deleteRequested();
 
 private slots:
     void onEditClicked();
     void onSaveClicked();
     void onCancelClicked();
     void onFieldChanged();
+    void onDeleteClicked();
 
     void onAddActorClicked();
     void onRemoveActorClicked();
@@ -81,6 +83,7 @@ private:
     QPushButton* removeActorBtn;
     QPushButton* addDirectorBtn;
     QPushButton* removeDirectorBtn;
+    QPushButton* deleteButton;
 
     void setupUI();
     void connectSignals();

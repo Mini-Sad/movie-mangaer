@@ -45,7 +45,7 @@ signals:
     void saveRequested();
     void cancelRequested();
     void dataChanged();
-    void editSeasonRequested(Season* season);  // User wants to edit a season
+    void deleteRequested();
 
 private slots:
     void onEditClicked();
@@ -54,8 +54,8 @@ private slots:
     void onFieldChanged();
 
     void onAddSeasonClicked();
-    void onEditSeasonClicked();
     void onRemoveSeasonClicked();
+    void onDeleteClicked();
 
 private:
     std::shared_ptr<Serie> serie;
@@ -65,6 +65,7 @@ private:
     QPushButton* editButton;
     QPushButton* saveButton;
     QPushButton* cancelButton;
+    QPushButton* deleteButton;
 
     // Basic info
     QLineEdit* nameEdit;
@@ -84,7 +85,7 @@ private:
     // Season list
     QTreeWidget* seasonTree;
     QPushButton* addSeasonBtn;
-    QPushButton* editSeasonBtn;
+    // QPushButton* editSeasonBtn;
     QPushButton* removeSeasonBtn;
 
     void setupUI();

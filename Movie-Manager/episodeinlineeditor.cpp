@@ -15,6 +15,7 @@ EpisodeInlineEditor::EpisodeInlineEditor(QWidget *parent)
     , parentSeason(nullptr)
     , episode(nullptr)
     , editState(new EditState(this))
+    , deleteButton(nullptr)
 {
     setupUI();
     connectSignals();
@@ -62,9 +63,17 @@ void EpisodeInlineEditor::setupUI()
     cancelButton->setStyleSheet("background-color: #757575; color: white; padding: 8px;");
     cancelButton->setVisible(false);
 
+    deleteButton = new QPushButton("Delete", this);
+    deleteButton->setStyleSheet("background-color: #d32f2f; color: white; padding: 8px;");
+
+    if (deleteButton) {  //  NULL CHECK
+        deleteButton->setVisible(true);
+    }
+
     toolbarLayout->addWidget(editButton);
     toolbarLayout->addWidget(saveButton);
     toolbarLayout->addWidget(cancelButton);
+    toolbarLayout->addWidget(deleteButton);
     toolbarLayout->addStretch();
 
     mainLayout->addLayout(toolbarLayout);
@@ -184,6 +193,7 @@ void EpisodeInlineEditor::connectSignals()
     connect(editButton, &QPushButton::clicked, this, &EpisodeInlineEditor::onEditClicked);
     connect(saveButton, &QPushButton::clicked, this, &EpisodeInlineEditor::onSaveClicked);
     connect(cancelButton, &QPushButton::clicked, this, &EpisodeInlineEditor::onCancelClicked);
+    connect(deleteButton, &QPushButton::clicked, this, &EpisodeInlineEditor::onDeleteClicked);
 
     connect(episodeNumberSpin, QOverload<int>::of(&QSpinBox::valueChanged),
             this, &EpisodeInlineEditor::onFieldChanged);
@@ -466,5 +476,21 @@ void EpisodeInlineEditor::onRemoveDirectorClicked()
         episode->removeDirector(directors[currentRow]);
         delete directorList->takeItem(currentRow);
         onFieldChanged();
+    }
+}
+
+void EpisodeInlineEditor::onDeleteClicked()
+{
+    if (!episode || !parentSeason || !parentSerie) return;
+
+    auto reply = QMessageBox::question(
+        this,
+        "Delete Episode?",
+        QString("Are you sure you want to delete Episode %1?").arg(episode->getNumber()),
+        QMessageBox::Yes | QMessageBox::No
+        );
+
+    if (reply == QMessageBox::Yes) {
+        emit deleteRequested();
     }
 }

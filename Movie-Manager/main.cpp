@@ -223,8 +223,8 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationName("MovieManager");
 
     // Test all managers
-    testSerieManager();
-    testMediaManager();
+    // testSerieManager();
+    // testMediaManager();
 
     MainWindow w;
     // Test Phase 1: EditState
