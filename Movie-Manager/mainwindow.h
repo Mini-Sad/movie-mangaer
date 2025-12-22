@@ -10,10 +10,18 @@
 #include <QLineEdit>
 #include <QTabWidget>
 #include <QStandardPaths>
+#include <QStackedWidget>
 #include <memory>
 #include "mediamanager.h"
 #include "movie.h"
 #include "serie.h"
+#include "editstate.h"
+#include "movieinlineeditor.h"
+#include "serieinlineeditor.h"
+#include "seasoninlineeditor.h"
+#include "episodeinlineeditor.h"
+#include "mediaeditorinterface.h"
+#include <memory>
 #include "movieeditdialog.h"
 #include "jsonserializer.h"
 
@@ -53,21 +61,59 @@ private slots:
     void onImportSeriesClicked();
     void onExportAllClicked();
 
+    // === Edit state handlers ===
+    void onEditStateChanged(EditState::State newState);
+
+    // === NEW: Phase 2 inline editor slots ===
+    void onMovieEditorSaved();
+    void onSerieEditorSaved();
+    void onSeasonEditorSaved();
+    void onEpisodeEditorSaved();
+
 private:
+
+    // === Inline Editors ===
+    MovieInlineEditor* movieEditor;
+    SerieInlineEditor* serieEditor;
+    SeasonInlineEditor* seasonEditor;
+    EpisodeInlineEditor* episodeEditor;
+
+    // === NEW: Edit State Management ===
+    EditState* currentEditState;
+    QStackedWidget* editorStack;  // Will replace current detail panel
+
+    // Current media being edited (only one active at a time)
+    std::shared_ptr<Movie> currentMovie;
+    std::shared_ptr<Serie> currentSerie;
+    Season* currentSeason;          // Pointer into serie's season vector
+    Episode* currentEpisode;        // Pointer into season's episode vector
+
+    enum EditorType {
+        NO_EDITOR,
+        MOVIE_EDITOR,
+        SERIE_EDITOR,
+        SEASON_EDITOR,
+        EPISODE_EDITOR
+    };
+    EditorType currentEditorType;
+
+    // === NEW: Helper methods ===
+    bool checkUnsavedChanges();     // Prompt user if dirty
+    void switchEditor(EditorType type);
+    void updateWindowTitle();       // Show "* (modified)" indicator
+    void clearCurrentMedia();       // Clear all current media pointers
+
+
     // Setup methods
     void setupUI();
     void createSampleData();
 
     // Movie methods
     void refreshMovieList();
-    void displayMovieDetails(std::shared_ptr<Movie> movie);
     std::shared_ptr<Movie> getSelectedMovie() const;
 
     // Serie methods (new)
     void refreshSerieTree();
-    void displaySerieDetails(std::shared_ptr<Serie> serie);
-    void displaySeasonDetails(std::shared_ptr<Serie> serie, Season* season);
-    void displayEpisodeDetails(std::shared_ptr<Serie> serie, Season* season, Episode* episode);
     std::shared_ptr<Serie> getSelectedSerie() const;
 
     // Shared methods

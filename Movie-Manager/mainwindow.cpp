@@ -3,6 +3,7 @@
 #include "movieeditdialog.h"
 #include "serieeditdialog.h"
 #include "jsonserializer.h"
+#include "serieinlineeditor.h"
 #include <QFileDialog>
 #include <QSplitter>
 #include <QGroupBox>
@@ -39,6 +40,17 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::saveToJson);
     connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,  // CRITICAL!
             this, &MainWindow::saveToJson);
+
+    // === PHASE 1: Initialize edit state ===
+    currentEditState = new EditState(this);
+    currentEditorType = NO_EDITOR;
+
+    // Connect edit state signals
+    connect(currentEditState, &EditState::stateChanged,
+            this, &MainWindow::onEditStateChanged);
+
+    qDebug() << "Phase 1: Edit state initialized";
+
 }
 
 
@@ -127,48 +139,44 @@ void MainWindow::setupUI() {
 
     tabWidget->addTab(serieTab, "📺 Series");
 
-    // === DETAILS PANEL (shared between movies and series) ===
-    QVBoxLayout* detailsLayout = new QVBoxLayout();
+    // === STACKED WIDGET FOR EDITORS (Phase 2) ===
+    editorStack = new QStackedWidget(this);
 
-    QGroupBox* detailsGroup = new QGroupBox("Details", this);
-    QFormLayout* formLayout = new QFormLayout();
+    // Create movie inline editor
+    movieEditor = new MovieInlineEditor(this);
+    editorStack->addWidget(movieEditor);  // Index 0
 
-    titleLabel = new QLabel("No selection", this);
-    titleLabel->setStyleSheet("font-size: 16pt; font-weight: bold;");
-    titleLabel->setWordWrap(true);
-    titleLabel->setMaximumHeight(80);
-    releaseDateLabel = new QLabel("-", this);
-    ratingLabel = new QLabel("-", this);
-    viewStateLabel = new QLabel("-", this);
-    genresLabel = new QLabel("-", this);
-    genresLabel->setWordWrap(true);
-    commentLabel = new QLabel("-", this);
-    commentLabel->setWordWrap(true);
-    commentLabel->setStyleSheet("font-style: italic; color: #888;");
-    actorsLabel = new QLabel("-", this);
-    actorsLabel->setWordWrap(true);
-    directorsLabel = new QLabel("-", this);
-    directorsLabel->setWordWrap(true);
+    // CREATE SERIE EDITOR
+    serieEditor = new SerieInlineEditor(this);
+    editorStack->addWidget(serieEditor);  // Index 1
 
-    formLayout->addRow("Title:", titleLabel);
-    formLayout->addRow("Release:", releaseDateLabel);
-    formLayout->addRow("Rating:", ratingLabel);
-    formLayout->addRow("Status:", viewStateLabel);
-    formLayout->addRow("Genres:", genresLabel);
-    formLayout->addRow("Comment:", commentLabel);
-    formLayout->addRow("Actors:", actorsLabel);
-    formLayout->addRow("Directors:", directorsLabel);
+    seasonEditor = new SeasonInlineEditor(this);
+    editorStack->addWidget(seasonEditor); // index 2
 
-    detailsGroup->setLayout(formLayout);
-    detailsLayout->addWidget(detailsGroup);
+    episodeEditor = new EpisodeInlineEditor(this);
+    editorStack->addWidget(episodeEditor); // index 3
 
-    QGroupBox* descGroup = new QGroupBox("Description", this);
-    QVBoxLayout* descLayout = new QVBoxLayout();
+    // Placeholder for no selection
+    QWidget* placeholderWidget = new QWidget(this);
+    QVBoxLayout* placeholderLayout = new QVBoxLayout(placeholderWidget);
+    QLabel* placeholderLabel = new QLabel("Select an item to view details", this);
+    placeholderLabel->setAlignment(Qt::AlignCenter);
+    placeholderLabel->setStyleSheet("color: #999; font-size: 14pt;");
+    placeholderLayout->addStretch();
+    placeholderLayout->addWidget(placeholderLabel);
+    placeholderLayout->addStretch();
+    editorStack->addWidget(placeholderWidget);  // Index 2
+
+    // Start with placeholder
+    editorStack->setCurrentIndex(4);
+
+
+    // QGroupBox* descGroup = new QGroupBox("Description", this);
+    // QVBoxLayout* descLayout = new QVBoxLayout();
     descriptionTextEdit = new QTextEdit(this);
     descriptionTextEdit->setReadOnly(true);
-    descLayout->addWidget(descriptionTextEdit);
-    descGroup->setLayout(descLayout);
-    detailsLayout->addWidget(descGroup);
+    // descLayout->addWidget(descriptionTextEdit);
+    // descGroup->setLayout(descLayout);
 
     // Layout with splitter
     QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
@@ -178,7 +186,10 @@ void MainWindow::setupUI() {
     leftLayout->addWidget(tabWidget);
 
     QWidget* rightWidget = new QWidget();
-    rightWidget->setLayout(detailsLayout);
+    QVBoxLayout* rightLayout = new QVBoxLayout(rightWidget);
+    rightLayout->setContentsMargins(0, 0, 0, 0);
+    rightLayout->addWidget(editorStack);
+
     rightWidget->setMinimumWidth(450);
 
     splitter->addWidget(leftWidget);
@@ -227,6 +238,32 @@ void MainWindow::setupUI() {
             this, &MainWindow::saveToJson);
     connect(mediaManager->getSerieManager(), &SerieManager::dataChanged,
             this, &MainWindow::saveToJson);
+
+
+    // === PHASE 2: Connect inline editor signals ===
+    connect(movieEditor, &MovieInlineEditor::saveRequested,
+            this, &MainWindow::onMovieEditorSaved);
+    connect(movieEditor, &MovieInlineEditor::dataChanged,
+            this, &MainWindow::refreshMovieList);
+
+    //
+    connect(serieEditor, &SerieInlineEditor::saveRequested,
+            this, &MainWindow::onSerieEditorSaved);
+    connect(serieEditor, &SerieInlineEditor::dataChanged,
+            this, &MainWindow::refreshSerieTree);
+
+    connect(seasonEditor, &SeasonInlineEditor::saveRequested,
+            this, &MainWindow::onSeasonEditorSaved);
+    connect(seasonEditor, &SeasonInlineEditor::dataChanged,
+            this, &MainWindow::refreshSerieTree);
+
+    connect(episodeEditor, &EpisodeInlineEditor::saveRequested,
+            this, &MainWindow::onEpisodeEditorSaved);
+    connect(episodeEditor, &EpisodeInlineEditor::dataChanged,
+            this, &MainWindow::refreshSerieTree);
+
+    qDebug() << "Phase 2: All InlineEditors integrated (Movie/Serie/Season/Episode)";
+
 
     // Create menu bar
     QMenuBar *menuBar = new QMenuBar(this);
@@ -399,11 +436,13 @@ void MainWindow::refreshMovieList() {
     setWindowTitle(QString("Media Library - %1 movies").arg(movies.size()));
 }
 
-void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *previous) {
+void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *previous)
+{
     Q_UNUSED(previous);
 
     if (!current) {
-        clearDetailsPanel();
+        // No selection - show placeholder
+        editorStack->setCurrentIndex(4);
         editButton->setEnabled(false);
         deleteButton->setEnabled(false);
         return;
@@ -411,66 +450,87 @@ void MainWindow::onMovieSelected(QListWidgetItem *current, QListWidgetItem *prev
 
     auto movie = getSelectedMovie();
     if (movie) {
-        displayMovieDetails(movie);
+        // Update current media tracking
+        currentMovie = movie;
+        currentSerie.reset();
+        currentSeason = nullptr;
+        currentEpisode = nullptr;
+        currentEditorType = MOVIE_EDITOR;
+
+        // Load movie into inline editor
+        movieEditor->setMovie(movie);
+        editorStack->setCurrentIndex(0);  // Show movie editor
+
+        // Update window title
+        updateWindowTitle();
+
+        // Enable buttons
         editButton->setEnabled(true);
         deleteButton->setEnabled(true);
     } else {
-        clearDetailsPanel();
+        editorStack->setCurrentIndex(4);
+        editButton->setEnabled(false);
+        deleteButton->setEnabled(false);
     }
 }
+
 
 void MainWindow::onSearchTextChanged(const QString &text) {
     Q_UNUSED(text);
     refreshMovieList();
 }
 
-void MainWindow::onAddMovieClicked() {
-    MovieEditDialog dialog(this);
-    if (dialog.exec() == QDialog::Accepted) {
-        auto movie = dialog.getMovie();
-        mediaManager->getMovieManager()->addMovie(movie);
-        QMessageBox::information(this, "Success", "Movie added successfully!");
+void MainWindow::onAddMovieClicked()
+{
+    // Create a new movie with default values
+    auto newMovie = std::make_shared<Movie>(
+        "New Movie",  // Default name - user will rename immediately
+        std::chrono::year_month_day{
+            std::chrono::year{2025},
+            std::chrono::January,
+            std::chrono::day{1}
+        }
+        );
+
+    // Set some sensible defaults
+    newMovie->setViewState(ViewState::TO_WATCH);
+
+    // Add to manager
+    mediaManager->getMovieManager()->addMovie(newMovie);
+
+    // Refresh list
+    refreshMovieList();
+
+    // Find and select the new movie in the list
+    for (int i = 0; i < movieListWidget->count(); ++i) {
+        QListWidgetItem* item = movieListWidget->item(i);
+        auto movie = item->data(Qt::UserRole).value<std::shared_ptr<Movie>>();
+        if (movie == newMovie) {
+            movieListWidget->setCurrentItem(item);
+            break;
+        }
+    }
+
+    // The selection will trigger onMovieSelected, which loads it into the editor
+    // Now put the editor in edit mode immediately
+    if (currentMovie == newMovie) {
+        movieEditor->setReadOnly(false);  // Enter edit mode
+        movieEditor->focusPrimaryField();  // Focus the title field
+
+        statusBar()->showMessage("Enter movie details and click Save", 5000);
     }
 }
 
-void MainWindow::onEditMovieClicked() {
-    auto movie = getSelectedMovie();
-    if (!movie) return;
 
-    MovieEditDialog dialog(movie, this);
-    if (dialog.exec() == QDialog::Accepted) {
-        auto updatedMovie = dialog.getMovie();
-
-        // Update all properties
-        movie->setName(updatedMovie->getName());
-        movie->setReleaseDate(updatedMovie->getReleaseDate());
-        movie->setDescription(updatedMovie->getDescription());
-        movie->setComment(updatedMovie->getComment());
-        movie->setViewState(updatedMovie->getViewState());
-
-        if (updatedMovie->getRating().has_value()) {
-            movie->setRating(updatedMovie->getRating().value());
-        } else {
-            movie->removeRating();
-        }
-
-        // Update genres
-        std::vector<Genre> oldGenres(movie->getGenres().begin(), movie->getGenres().end());
-        for (auto genre : oldGenres) {
-            movie->removeGenre(genre);
-        }
-        for (auto genre : updatedMovie->getGenres()) {
-            movie->addGenre(genre);
-        }
-
-        emit mediaManager->getMovieManager()->dataChanged();
-        displayMovieDetails(movie);
-        refreshMovieList();
-        saveToJson();
-
-        QMessageBox::information(this, "Success", "Movie updated!");
+void MainWindow::onEditMovieClicked()
+{
+    // Trigger edit mode in inline editor
+    if (currentEditorType == MOVIE_EDITOR && movieEditor->getMovie()) {
+        movieEditor->setReadOnly(false);
+        movieEditor->focusPrimaryField();
     }
 }
+
 
 void MainWindow::onDeleteMovieClicked() {
     auto movie = getSelectedMovie();
@@ -491,66 +551,6 @@ void MainWindow::onDeleteMovieClicked() {
     }
 }
 
-
-void MainWindow::displayMovieDetails(std::shared_ptr<Movie> movie) {
-    if (!movie) return;
-
-    titleLabel->setText(QString::fromStdString(movie->getName()));
-
-    auto date = movie->getReleaseDate();
-    releaseDateLabel->setText(QString("%1-%2-%3")
-                                  .arg(static_cast<int>(date.year()))
-                                  .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
-                                  .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
-
-    if (movie->getRating().has_value()) {
-        int rating = movie->getRating().value();
-        ratingLabel->setText(QString("⭐ %1/10").arg(rating));
-    } else {
-        ratingLabel->setText("Not rated");
-    }
-
-
-    viewStateLabel->setText(getViewStateText(movie->getViewState()));
-
-    // Complete genre map
-    QStringList genreNames;
-    QMap<Genre, QString> genreMap = {
-        {Genre::ACTION, "Action"}, {Genre::ADVENTURE, "Adventure"},
-        {Genre::ANIMATION, "Animation"}, {Genre::COMEDY, "Comedy"},
-        {Genre::CRIME, "Crime"}, {Genre::DOCUMENTARY, "Documentary"},
-        {Genre::DRAMA, "Drama"}, {Genre::FAMILY, "Family"},
-        {Genre::FANTASY, "Fantasy"}, {Genre::HISTORY, "History"},
-        {Genre::HORROR, "Horror"}, {Genre::MUSICAL, "Musical"},
-        {Genre::MYSTERY, "Mystery"}, {Genre::ROMANCE, "Romance"},
-        {Genre::SCIFI, "Sci-Fi"}, {Genre::TV_MOVIE, "TV Movie"},
-        {Genre::THRILLER, "Thriller"}, {Genre::WAR, "War"},
-        {Genre::WESTERN, "Western"}
-    };
-
-    for (auto genre : movie->getGenres()) {
-        if (genreMap.contains(genre)) {
-            genreNames << genreMap[genre];
-        }
-    }
-    genresLabel->setText(genreNames.join(", "));
-
-    commentLabel->setText(QString::fromStdString(movie->getComment()));
-
-    QStringList actors;
-    for (const auto& actor : movie->getActors()) {
-        actors << QString::fromStdString(actor->getFullName());
-    }
-    actorsLabel->setText(actors.isEmpty() ? "None" : actors.join(", "));
-
-    QStringList directors;
-    for (const auto& director : movie->getDirectors()) {
-        directors << QString::fromStdString(director->getFullName());
-    }
-    directorsLabel->setText(directors.isEmpty() ? "None" : directors.join(", "));
-
-    descriptionTextEdit->setText(QString::fromStdString(movie->getDescription()));
-}
 
 
 std::shared_ptr<Movie> MainWindow::getSelectedMovie() const {
@@ -644,10 +644,12 @@ void MainWindow::refreshSerieTree() {
     }
 }
 
-void MainWindow::onSerieSelected() {
+void MainWindow::onSerieSelected()
+{
     QTreeWidgetItem* item = serieTree->currentItem();
+
     if (!item) {
-        clearDetailsPanel();
+        editorStack->setCurrentIndex(4);  // Placeholder
         editSerieButton->setEnabled(false);
         deleteSerieButton->setEnabled(false);
         return;
@@ -656,117 +658,166 @@ void MainWindow::onSerieSelected() {
     QString type = item->data(0, Qt::UserRole + 1).toString();
     auto serie = getSelectedSerie();
 
-    if (!serie) return;
-
-    if (type == "SERIE") {
-        displaySerieDetails(serie);
-        editSerieButton->setEnabled(true);
-        deleteSerieButton->setEnabled(true);
-    } else if (type == "SEASON") {
-        int seasonNum = item->data(0, Qt::UserRole + 2).toInt();
-        Season* season = serie->getSeason(seasonNum);
-        if (season) {
-            displaySeasonDetails(serie, season);
-        }
+    if (!serie) {
+        editorStack->setCurrentIndex(4);
         editSerieButton->setEnabled(false);
         deleteSerieButton->setEnabled(false);
+        return;
+    }
+
+    // Update current media tracking
+    currentMovie.reset();
+    currentSerie = serie;
+    currentSeason = nullptr;
+    currentEpisode = nullptr;
+
+    if (type == "SERIE") {
+        currentEditorType = SERIE_EDITOR;
+
+        serieEditor->setSerie(serie);
+        editorStack->setCurrentIndex(1);  // Serie editor
+
+        editSerieButton->setEnabled(true);
+        deleteSerieButton->setEnabled(true);
+
+    } else if (type == "SEASON") {
+        currentEditorType = SEASON_EDITOR;
+
+        int seasonNum = item->data(0, Qt::UserRole + 2).toInt();
+        Season* season = serie->getSeason(seasonNum);
+        currentSeason = season;
+
+        if (season) {
+            seasonEditor->setSeason(serie, season);
+            editorStack->setCurrentIndex(2);  // Season editor
+        } else {
+            editorStack->setCurrentIndex(4);
+        }
+
+        editSerieButton->setEnabled(false);
+        deleteSerieButton->setEnabled(false);
+
     } else if (type == "EPISODE") {
+        currentEditorType = EPISODE_EDITOR;
+
         int seasonNum = item->data(0, Qt::UserRole + 2).toInt();
         int epNum = item->data(0, Qt::UserRole + 3).toInt();
         Season* season = serie->getSeason(seasonNum);
+
         if (season) {
             Episode* episode = season->getEpisode(epNum);
+            currentEpisode = episode;
+
             if (episode) {
-                displayEpisodeDetails(serie, season, episode);
+                // Load episode into inline editor
+                episodeEditor->setEpisode(serie, season, episode);
+                editorStack->setCurrentIndex(3);  // Episode editor
+            } else {
+                editorStack->setCurrentIndex(4);
             }
+        } else {
+            editorStack->setCurrentIndex(4);
         }
+
         editSerieButton->setEnabled(false);
         deleteSerieButton->setEnabled(false);
     }
+
+    updateWindowTitle();
 }
+
 
 void MainWindow::onSerieSearchTextChanged() {
     refreshSerieTree();
 }
 
-void MainWindow::onAddSerieClicked() {
-    SerieEditDialog dialog(this);
-    if (dialog.exec() == QDialog::Accepted) {
-        auto newSerie = dialog.getSerie();
-        mediaManager->getSerieManager()->addSerie(newSerie);
-        refreshSerieTree();
-        QMessageBox::information(this, "Success", "Series added successfully!");
+void MainWindow::onAddSerieClicked()
+{
+    // Create a new series with default values
+    auto newSerie = std::make_shared<Serie>(
+        "New Series",
+        std::chrono::year_month_day{
+            std::chrono::year{2025},
+            std::chrono::January,
+            std::chrono::day{1}
+        }
+        );
+
+    newSerie->setViewState(ViewState::TO_WATCH);
+
+    // Add to manager
+    mediaManager->getSerieManager()->addSerie(newSerie);
+
+    // Refresh tree
+    refreshSerieTree();
+
+    // Find and select the new series in tree
+    for (int i = 0; i < serieTree->topLevelItemCount(); ++i) {
+        QTreeWidgetItem* item = serieTree->topLevelItem(i);
+        auto serie = item->data(0, Qt::UserRole).value<std::shared_ptr<Serie>>();
+        if (serie == newSerie) {
+            serieTree->setCurrentItem(item);
+            break;
+        }
+    }
+
+    // Put editor in edit mode immediately
+    if (currentSerie == newSerie) {
+        serieEditor->setReadOnly(false);
+        serieEditor->focusPrimaryField();
+        statusBar()->showMessage("Enter series details and click Save", 5000);
     }
 }
 
+
 void MainWindow::onEditSerieClicked()
+{
+    // Trigger edit mode in inline editor
+    if (currentEditorType == SERIE_EDITOR && serieEditor->getSerie()) {
+        serieEditor->setReadOnly(false);
+        serieEditor->focusPrimaryField();
+    }
+}
+
+
+
+
+void MainWindow::onDeleteSerieClicked()
 {
     auto serie = getSelectedSerie();
     if (!serie) return;
 
-    SerieEditDialog dialog(serie, this);
-
-    if (dialog.exec() == QDialog::Accepted) {
-        auto modifiedSerie = dialog.getSerie();
-
-        // Copy all modified data back to original serie
-        serie->setName(modifiedSerie->getName());
-        serie->setReleaseDate(modifiedSerie->getReleaseDate());
-        serie->setDescription(modifiedSerie->getDescription());
-        serie->setComment(modifiedSerie->getComment());
-        serie->setViewState(modifiedSerie->getViewState());
-
-        if (modifiedSerie->getRating().has_value()) {
-            serie->setRating(modifiedSerie->getRating().value());
-        } else {
-            serie->removeRating();
-        }
-
-        // Update genres
-        for (auto genre : serie->getGenres()) {
-            serie->removeGenre(genre);
-        }
-        for (auto genre : modifiedSerie->getGenres()) {
-            serie->addGenre(genre);
-        }
-
-        // Update seasons - remove all and add modified ones
-        while (!serie->getSeasons().empty()) {
-            serie->removeSeason(serie->getSeasons()[0].getNumber());
-        }
-        for (const auto& season : modifiedSerie->getSeasons()) {
-            serie->addSeason(season);
-        }
-
-        refreshSerieTree();
-        displaySerieDetails(serie);
-        saveToJson();
-
-        QMessageBox::information(this, "Success", "Series updated!");
-    }
-}
-
-
-
-
-void MainWindow::onDeleteSerieClicked() {
-    auto serie = getSelectedSerie();
-    if (!serie) return;
-
     QString name = QString::fromStdString(serie->getName());
-    auto reply = QMessageBox::question(this, "Delete Series",
-                                       QString("Delete '%1' and all its seasons/episodes?").arg(name),
-                                       QMessageBox::Yes | QMessageBox::No);
+
+    auto reply = QMessageBox::question(
+        this,
+        "Delete Series",
+        QString("Delete \"%1\" and all its seasons/episodes?").arg(name),
+        QMessageBox::Yes | QMessageBox::No
+        );
 
     if (reply == QMessageBox::Yes) {
+        // Find the index of this serie
         auto allSeries = mediaManager->getSerieManager()->getAllSeries();
         for (size_t i = 0; i < allSeries.size(); ++i) {
             if (allSeries[i] == serie) {
+                // Clear current selection
+                currentSerie.reset();
+                currentSeason = nullptr;
+                currentEpisode = nullptr;
+                currentEditorType = NO_EDITOR;
+
+                // Show placeholder
+                editorStack->setCurrentIndex(1);
+
+                // Remove from manager
                 if (mediaManager->getSerieManager()->removeSerie(static_cast<int>(i))) {
-                    clearDetailsPanel();
+                    refreshSerieTree();
+                    saveToJson();
+                    updateWindowTitle();
                     QMessageBox::information(this, "Success", "Series deleted!");
+                    return;
                 }
-                return;
             }
         }
     }
@@ -813,163 +864,24 @@ std::shared_ptr<Serie> MainWindow::getSelectedSerie() const {
     return item->data(0, Qt::UserRole).value<std::shared_ptr<Serie>>();
 }
 
-void MainWindow::displaySerieDetails(std::shared_ptr<Serie> serie) {
-    if (!serie) return;
-
-    titleLabel->setText(QString::fromStdString(serie->getName()));
-
-    auto date = serie->getReleaseDate();
-    releaseDateLabel->setText(QString("%1-%2-%3")
-                                  .arg(static_cast<int>(date.year()))
-                                  .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
-                                  .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
-
-    if (serie->getRating().has_value()) {
-        ratingLabel->setText(QString("⭐ %1/10").arg(serie->getRating().value()));
-    } else {
-        ratingLabel->setText("Not rated");
-    }
-
-    int watched = serie->getTotalWatchedEpisodes();
-    int total = serie->getTotalEpisodeCount();
-    int percent = static_cast<int>(serie->getOverallProgress() * 100);
-    viewStateLabel->setText(QString("%1 (%2 seasons) - %3/%4 episodes watched (%5%)")
-                                .arg(getViewStateText(serie->getViewState()))
-                                .arg(serie->getSeasonCount())
-                                .arg(watched)
-                                .arg(total)
-                                .arg(percent));
-
-    // Genres (complete map - same as movies)
-    QStringList genreNames;
-    QMap<Genre, QString> genreMap = {
-        {Genre::ACTION, "Action"}, {Genre::ADVENTURE, "Adventure"},
-        {Genre::ANIMATION, "Animation"}, {Genre::COMEDY, "Comedy"},
-        {Genre::CRIME, "Crime"}, {Genre::DOCUMENTARY, "Documentary"},
-        {Genre::DRAMA, "Drama"}, {Genre::FAMILY, "Family"},
-        {Genre::FANTASY, "Fantasy"}, {Genre::HISTORY, "History"},
-        {Genre::HORROR, "Horror"}, {Genre::MUSICAL, "Musical"},
-        {Genre::MYSTERY, "Mystery"}, {Genre::ROMANCE, "Romance"},
-        {Genre::SCIFI, "Sci-Fi"}, {Genre::TV_MOVIE, "TV Movie"},
-        {Genre::THRILLER, "Thriller"}, {Genre::WAR, "War"},
-        {Genre::WESTERN, "Western"}
-    };
-
-    for (auto genre : serie->getGenres()) {
-        if (genreMap.contains(genre)) {
-            genreNames << genreMap[genre];
-        }
-    }
-    genresLabel->setText(genreNames.join(", "));
-
-    commentLabel->setText(QString::fromStdString(serie->getComment()));
-
-    QStringList actors;
-    for (const auto& actor : serie->getAllActors()) {
-        actors << QString::fromStdString(actor->getFullName());
-    }
-    actorsLabel->setText(actors.isEmpty() ? "None" : actors.join(", "));
-
-    QStringList directors;
-    for (const auto& director : serie->getAllDirectors()) {
-        directors << QString::fromStdString(director->getFullName());
-    }
-    directorsLabel->setText(directors.isEmpty() ? "None" : directors.join(", "));
-
-    descriptionTextEdit->setText(QString::fromStdString(serie->getDescription()));
-}
-
-void MainWindow::displaySeasonDetails(std::shared_ptr<Serie> serie, Season* season) {
-    if (!serie || !season) return;
-
-    titleLabel->setText(QString("%1 - Season %2")
-                            .arg(QString::fromStdString(serie->getName()))
-                            .arg(season->getNumber()));
-
-    auto date = season->getReleaseDate();
-    releaseDateLabel->setText(QString("%1-%2-%3")
-                                  .arg(static_cast<int>(date.year()))
-                                  .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
-                                  .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
-
-    if (season->getRating().has_value()) {
-        ratingLabel->setText(QString("⭐ %1/10").arg(season->getRating().value()));
-    } else {
-        ratingLabel->setText("Not rated");
-    }
-
-    // CHANGED: Show progress in status
-    int watched = season->getWatchedCount();
-    int total = season->getEpisodeCount();
-    int percent = static_cast<int>(season->getProgress() * 100);
-
-    viewStateLabel->setText(QString("%1 episodes - %2/%3 watched (%4%)")
-                                .arg(total)
-                                .arg(watched)
-                                .arg(total)
-                                .arg(percent));
-
-    genresLabel->setText("-");
-    commentLabel->setText(QString::fromStdString(season->getComment()));
-    actorsLabel->setText("-");
-    directorsLabel->setText("-");
-    descriptionTextEdit->setText(QString::fromStdString(season->getDescription()));
-}
-
-void MainWindow::displayEpisodeDetails(std::shared_ptr<Serie> serie, Season* season, Episode* episode) {
-    if (!serie || !season || !episode) return;
-
-    titleLabel->setText(QString("%1 - S%2E%3: %4")
-                            .arg(QString::fromStdString(serie->getName()))
-                            .arg(season->getNumber(), 2, 10, QChar('0'))
-                            .arg(episode->getNumber(), 2, 10, QChar('0'))
-                            .arg(QString::fromStdString(episode->getName())));
-
-    auto date = episode->getReleaseDate();
-    releaseDateLabel->setText(QString("%1-%2-%3")
-                                  .arg(static_cast<int>(date.year()))
-                                  .arg(static_cast<unsigned>(date.month()), 2, 10, QChar('0'))
-                                  .arg(static_cast<unsigned>(date.day()), 2, 10, QChar('0')));
-
-    if (episode->getRating().has_value()) {
-        ratingLabel->setText(QString("⭐ %1/10").arg(episode->getRating().value()));
-    } else {
-        ratingLabel->setText("Not rated");
-    }
-
-    viewStateLabel->setText(getViewStateText(episode->getViewState()));
-    genresLabel->setText("-");
-    commentLabel->setText(QString::fromStdString(episode->getComment()));
-
-    QStringList actors;
-    for (const auto& actor : episode->getActors()) {
-        actors << QString::fromStdString(actor->getFullName());
-    }
-    actorsLabel->setText(actors.isEmpty() ? "None" : actors.join(", "));
-
-    QStringList directors;
-    for (const auto& director : episode->getDirectors()) {
-        directors << QString::fromStdString(director->getFullName());
-    }
-    directorsLabel->setText(directors.isEmpty() ? "None" : directors.join(", "));
-
-    descriptionTextEdit->setText(QString::fromStdString(episode->getDescription()));
-}
-
 
 // === SHARED METHODS ===
 
-void MainWindow::clearDetailsPanel() {
-    titleLabel->setText("No selection");
-    releaseDateLabel->setText("-");
-    ratingLabel->setText("-");
-    viewStateLabel->setText("-");
-    genresLabel->setText("-");
-    commentLabel->setText("-");
-    actorsLabel->setText("-");
-    directorsLabel->setText("-");
-    descriptionTextEdit->clear();
+void MainWindow::clearDetailsPanel()
+{
+    // Show placeholder when nothing is selected
+    editorStack->setCurrentIndex(1);
+
+    // Clear current media tracking
+    currentMovie.reset();
+    currentSerie.reset();
+    currentSeason = nullptr;
+    currentEpisode = nullptr;
+    currentEditorType = NO_EDITOR;
+
+    updateWindowTitle();
 }
+
 
 QString MainWindow::getViewStateIcon(ViewState state) const {
     switch (state) {
@@ -1300,4 +1212,151 @@ void MainWindow::onExportAllClicked()
         QMessageBox::critical(this, "Export Failed",
                               QString("Failed to create backup:\n%1").arg(e.what()));
     }
+}
+
+
+// ============================================================================
+// PHASE 1: Edit State Management Methods
+// ============================================================================
+
+void MainWindow::clearCurrentMedia()
+{
+    currentMovie.reset();
+    currentSerie.reset();
+    currentSeason = nullptr;
+    currentEpisode = nullptr;
+    currentEditorType = NO_EDITOR;
+}
+
+bool MainWindow::checkUnsavedChanges()
+{
+    if (!currentEditState || currentEditState->getState() != EditState::DIRTY) {
+        return true;  // No unsaved changes, proceed
+    }
+
+    auto reply = QMessageBox::question(
+        this,
+        "Unsaved Changes",
+        "You have unsaved changes. What would you like to do?",
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+        QMessageBox::Save  // Default button
+        );
+
+    if (reply == QMessageBox::Save) {
+        // User wants to save - trigger save based on current editor type
+        // Note: Actual save implementation will come in Phase 2
+        // For now, just mark clean
+        currentEditState->markClean();
+        statusBar()->showMessage("Changes saved", 2000);
+        return true;  // Proceed with navigation
+
+    } else if (reply == QMessageBox::Discard) {
+        // User wants to discard changes
+        currentEditState->clearHistory();
+        statusBar()->showMessage("Changes discarded", 2000);
+        return true;  // Proceed with navigation
+
+    } else {  // Cancel
+        return false;  // Block navigation, stay on current item
+    }
+}
+
+void MainWindow::switchEditor(EditorType type)
+{
+    // Check unsaved changes before switching
+    if (!checkUnsavedChanges()) {
+        return;  // User cancelled, don't switch
+    }
+
+    currentEditorType = type;
+
+    // Phase 2 will implement actual editor switching
+    // For now, just update window title
+    updateWindowTitle();
+}
+
+void MainWindow::updateWindowTitle()
+{
+    QString title = "Media Library Manager";
+
+    // Add current media name if any
+    if (currentMovie) {
+        title += QString(" - %1").arg(
+            QString::fromStdString(currentMovie->getName())
+            );
+    } else if (currentSerie) {
+        title += QString(" - %1").arg(
+            QString::fromStdString(currentSerie->getName())
+            );
+    } else if (currentSeason) {
+        title += QString(" - %1").arg(
+            QString::fromStdString(currentSeason->getName())
+            );
+    } else if (currentEpisode) {
+        title += QString(" - %1").arg(
+            QString::fromStdString(currentEpisode->getName())
+            );
+    }
+
+    // Add dirty indicator
+    if (currentEditState && currentEditState->getState() == EditState::DIRTY) {
+        title += " *";
+    }
+
+    setWindowTitle(title);
+}
+
+
+void MainWindow::onEditStateChanged(EditState::State newState)
+{
+    updateWindowTitle();
+
+    // Show status message
+    switch (newState) {
+    case EditState::CLEAN:
+        // Don't show message for clean state (happens often)
+        break;
+    case EditState::DIRTY:
+        statusBar()->showMessage("Unsaved changes", 3000);
+        break;
+    case EditState::SAVING:
+        statusBar()->showMessage("Saving...", 1000);
+        break;
+    }
+}
+
+// ============================================================================
+// PHASE 2: Inline Editor Integration
+// ============================================================================
+
+void MainWindow::onMovieEditorSaved()
+{
+    // Save to JSON after inline edit
+    saveToJson();
+
+    // Update window title (remove dirty indicator)
+    updateWindowTitle();
+
+    statusBar()->showMessage("Movie saved successfully", 3000);
+}
+
+void MainWindow::onSerieEditorSaved()
+{
+    saveToJson();
+    updateWindowTitle();
+    statusBar()->showMessage("Series saved successfully", 3000);
+}
+
+void MainWindow::onSeasonEditorSaved()
+{
+    saveToJson();
+    updateWindowTitle();
+    statusBar()->showMessage("Season saved successfully", 3000);
+}
+
+void MainWindow::onEpisodeEditorSaved()
+{
+    saveToJson();
+    updateWindowTitle();
+    statusBar()->showMessage("Episode saved successfully", 3000);
 }

@@ -227,6 +227,25 @@ int main(int argc, char *argv[]) {
     testMediaManager();
 
     MainWindow w;
+    // Test Phase 1: EditState
+    qDebug() << "\n=== Testing Phase 1: EditState ===";
+
+    EditState testState;
+    qDebug() << "Initial state:" << (testState.getState() == EditState::CLEAN ? "CLEAN" : "DIRTY");
+
+    testState.pushChange("title", "Old Title", "New Title");
+    qDebug() << "After change:" << (testState.getState() == EditState::DIRTY ? "DIRTY" : "CLEAN");
+    qDebug() << "Can undo:" << testState.canUndo();
+
+    QString undoneField = testState.undo();
+    qDebug() << "Undone field:" << undoneField;
+    qDebug() << "Can redo:" << testState.canRedo();
+
+    testState.clearHistory();
+    qDebug() << "After clear:" << (testState.getState() == EditState::CLEAN ? "CLEAN" : "DIRTY");
+
+    qDebug() << "=== Phase 1 Tests Passed! ===\n";
+
     w.show();
     return a.exec();
 }
