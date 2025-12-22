@@ -13,6 +13,8 @@ using PersonPtr = std::shared_ptr<Person>;
 class Serie : public Media {
 public:
     Serie(const std::string& name, std::chrono::year_month_day releaseDate);
+    bool hasSeason(int number) const;
+    int getNextSeasonNumber() const; // Returns max season number + 1
 
     // Getters
     const std::vector<Season>& getSeasons() const { return seasons; }

@@ -37,11 +37,15 @@ public:
     void setRating(int rating);
     void setComment(const std::string& comment);
     void setViewState(ViewState state);
+    void setReleaseDate(std::chrono::year_month_day newDate);
 
     // Episode management
     void addEpisode(const Episode& newEpisode);
     void removeEpisode(int episodeNumber);
     Episode* getEpisode(int episodeNumber); // Returns nullptr if not found
+
+    bool hasEpisode(int number) const;
+    int getNextEpisodeNumber() const;
 
 private:
     int number;

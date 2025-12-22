@@ -8,6 +8,8 @@
 #include <QComboBox>
 #include <QTextEdit>
 #include <QCheckBox>
+#include <QListWidget>
+#include <QPushButton>
 #include <memory>
 #include <map>
 #include "serie.h"
@@ -29,12 +31,22 @@ public:
 private slots:
     void onAccepted();
 
+    // Season management slots (NEW)
+    void onAddSeasonClicked();
+    void onEditSeasonClicked();
+    void onDeleteSeasonClicked();
+    void onSeasonDoubleClicked(QListWidgetItem* item);
+
 private:
     void setupUI();
     void loadSerieData();
     bool validateInput();
 
-    // UI Components
+    // Season helpers (NEW)
+    void refreshSeasonList();
+    Season* getSelectedSeason();
+
+    // Basic info widgets
     QLineEdit *titleEdit;
     QDateEdit *dateEdit;
     QSpinBox *ratingSpinBox;
@@ -43,9 +55,16 @@ private:
     QLineEdit *commentEdit;
     std::map<Genre, QCheckBox*> genreCheckboxes;
 
+    // Season widgets (NEW)
+    QListWidget *seasonList;
+    QPushButton *addSeasonBtn;
+    QPushButton *editSeasonBtn;
+    QPushButton *deleteSeasonBtn;
+
     // Data
     bool editMode;
     std::shared_ptr<Serie> originalSerie;
+    std::shared_ptr<Serie> workingSerie;  // Working copy for nested edits
 };
 
 #endif // SERIEEDITDIALOG_H

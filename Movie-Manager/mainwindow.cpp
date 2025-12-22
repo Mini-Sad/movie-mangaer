@@ -658,34 +658,43 @@ void MainWindow::onAddSerieClicked() {
     }
 }
 
-void MainWindow::onEditSerieClicked() {
+void MainWindow::onEditSerieClicked()
+{
     auto serie = getSelectedSerie();
     if (!serie) return;
 
     SerieEditDialog dialog(serie, this);
+
     if (dialog.exec() == QDialog::Accepted) {
-        auto updatedSerie = dialog.getSerie();
+        auto modifiedSerie = dialog.getSerie();
 
-        // Update all properties
-        serie->setName(updatedSerie->getName());
-        serie->setReleaseDate(updatedSerie->getReleaseDate());
-        serie->setDescription(updatedSerie->getDescription());
-        serie->setComment(updatedSerie->getComment());
-        serie->setViewState(updatedSerie->getViewState());
+        // Copy all modified data back to original serie
+        serie->setName(modifiedSerie->getName());
+        serie->setReleaseDate(modifiedSerie->getReleaseDate());
+        serie->setDescription(modifiedSerie->getDescription());
+        serie->setComment(modifiedSerie->getComment());
+        serie->setViewState(modifiedSerie->getViewState());
 
-        if (updatedSerie->getRating().has_value()) {
-            serie->setRating(updatedSerie->getRating().value());
+        if (modifiedSerie->getRating().has_value()) {
+            serie->setRating(modifiedSerie->getRating().value());
         } else {
             serie->removeRating();
         }
 
         // Update genres
-        std::vector<Genre> oldGenres(serie->getGenres().begin(), serie->getGenres().end());
-        for (auto genre : oldGenres) {
+        for (auto genre : serie->getGenres()) {
             serie->removeGenre(genre);
         }
-        for (auto genre : updatedSerie->getGenres()) {
+        for (auto genre : modifiedSerie->getGenres()) {
             serie->addGenre(genre);
+        }
+
+        // Update seasons - remove all and add modified ones
+        while (!serie->getSeasons().empty()) {
+            serie->removeSeason(serie->getSeasons()[0].getNumber());
+        }
+        for (const auto& season : modifiedSerie->getSeasons()) {
+            serie->addSeason(season);
         }
 
         refreshSerieTree();
@@ -695,6 +704,7 @@ void MainWindow::onEditSerieClicked() {
         QMessageBox::information(this, "Success", "Series updated!");
     }
 }
+
 
 
 

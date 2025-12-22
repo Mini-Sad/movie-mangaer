@@ -91,3 +91,25 @@ float Season::getProgress() const {
     if (episodes.empty()) return 0.0f;
     return static_cast<float>(getWatchedCount()) / episodes.size();
 }
+
+bool Season::hasEpisode(int number) const {
+    for (const auto& e : episodes) {
+        if (e.getNumber() == number) return true;
+    }
+    return false;
+}
+
+int Season::getNextEpisodeNumber() const {
+    if (episodes.empty()) return 1;
+
+    int maxNum = 0;
+    for (const auto& e : episodes) {
+        if (e.getNumber() > maxNum) maxNum = e.getNumber();
+    }
+    return maxNum + 1;
+}
+
+void Season::setReleaseDate(std::chrono::year_month_day newDate)
+{
+    info.setReleaseDate(newDate);
+}

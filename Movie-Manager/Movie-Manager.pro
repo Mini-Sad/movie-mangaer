@@ -11,6 +11,7 @@ CONFIG += c++20
 SOURCES += \
     contentinfo.cpp \
     episode.cpp \
+    episodeeditdialog.cpp \
     jsonserializer.cpp \
     main.cpp \
     mainwindow.cpp \
@@ -21,6 +22,7 @@ SOURCES += \
     moviemanager.cpp \
     person.cpp \
     season.cpp \
+    seasoneditdialog.cpp \
     serie.cpp \
     serieeditdialog.cpp \
     seriemanager.cpp \
@@ -29,6 +31,7 @@ SOURCES += \
 HEADERS += \
     contentinfo.h \
     episode.h \
+    episodeeditdialog.h \
     jsonserializer.h \
     mainwindow.h \
     media.h \
@@ -38,6 +41,7 @@ HEADERS += \
     moviemanager.h \
     person.h \
     season.h \
+    seasoneditdialog.h \
     serie.h \
     serieeditdialog.h \
     seriemanager.h \

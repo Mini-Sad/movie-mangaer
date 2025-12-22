@@ -86,3 +86,8 @@ void Episode::removeDirector(PersonPtr director) {
         directors.end()
         );
 }
+
+void Episode::setReleaseDate(std::chrono::year_month_day newDate)
+{
+    info.setReleaseDate(newDate);
+}

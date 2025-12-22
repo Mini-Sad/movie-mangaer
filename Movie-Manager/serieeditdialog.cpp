@@ -1,4 +1,5 @@
 #include "serieeditdialog.h"
+#include "seasoneditdialog.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QFormLayout>
@@ -12,7 +13,12 @@ SerieEditDialog::SerieEditDialog(QWidget *parent)
     : QDialog(parent), editMode(false), originalSerie(nullptr)
 {
     setWindowTitle("Add New Series");
-    resize(600, 650);
+    resize(800, 700);
+
+    // Create empty working serie
+    using namespace std::chrono;
+    workingSerie = std::make_shared<Serie>("", year_month_day{});
+
     setupUI();
 }
 
@@ -20,7 +26,28 @@ SerieEditDialog::SerieEditDialog(std::shared_ptr<Serie> serie, QWidget *parent)
     : QDialog(parent), editMode(true), originalSerie(serie)
 {
     setWindowTitle("Edit Series");
-    resize(600, 650);
+    resize(800, 700);
+
+    // Create a WORKING COPY so nested edits don't affect original until OK
+    workingSerie = std::make_shared<Serie>(
+        serie->getName(),
+        serie->getReleaseDate()
+        );
+
+    // Copy all properties
+    workingSerie->setDescription(serie->getDescription());
+    workingSerie->setComment(serie->getComment());
+    workingSerie->setViewState(serie->getViewState());
+    if (serie->getRating().has_value()) {
+        workingSerie->setRating(serie->getRating().value());
+    }
+    for (auto genre : serie->getGenres()) {
+        workingSerie->addGenre(genre);
+    }
+    for (const auto& season : serie->getSeasons()) {
+        workingSerie->addSeason(season);  // Deep copy seasons
+    }
+
     setupUI();
     loadSerieData();
 }
@@ -30,7 +57,7 @@ void SerieEditDialog::setupUI()
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     // ===== Basic Information =====
-    QGroupBox *basicGroup = new QGroupBox("Basic Information", this);
+    QGroupBox *basicGroup = new QGroupBox("Series Information", this);
     QFormLayout *basicForm = new QFormLayout();
 
     titleEdit = new QLineEdit(this);
@@ -95,15 +122,26 @@ void SerieEditDialog::setupUI()
     genreGroup->setLayout(genreGrid);
     mainLayout->addWidget(genreGroup);
 
-    // ===== Note about Seasons/Episodes =====
-    if (editMode) {
-        QLabel *noteLabel = new QLabel(
-            "<i>Note: To manage seasons and episodes, this feature is coming in v2.0. "
-            "For now, you can only edit series-level information.</i>", this);
-        noteLabel->setWordWrap(true);
-        noteLabel->setStyleSheet("color: #888; padding: 10px; background: #333; border-radius: 5px;");
-        mainLayout->addWidget(noteLabel);
-    }
+    // ===== Seasons Section (NEW) =====
+    QGroupBox *seasonGroup = new QGroupBox("Seasons", this);
+    QVBoxLayout *seasonLayout = new QVBoxLayout();
+
+    seasonList = new QListWidget(this);
+    seasonList->setMinimumHeight(150);
+    seasonLayout->addWidget(seasonList);
+
+    QHBoxLayout *seasonButtons = new QHBoxLayout();
+    addSeasonBtn = new QPushButton("+ Add Season", this);
+    editSeasonBtn = new QPushButton("✏️ Edit Season", this);
+    deleteSeasonBtn = new QPushButton("🗑️ Delete Season", this);
+
+    seasonButtons->addWidget(addSeasonBtn);
+    seasonButtons->addWidget(editSeasonBtn);
+    seasonButtons->addWidget(deleteSeasonBtn);
+    seasonLayout->addLayout(seasonButtons);
+
+    seasonGroup->setLayout(seasonLayout);
+    mainLayout->addWidget(seasonGroup);
 
     // ===== Description & Comment =====
     QGroupBox *textGroup = new QGroupBox("Description & Notes", this);
@@ -111,7 +149,7 @@ void SerieEditDialog::setupUI()
 
     textLayout->addWidget(new QLabel("Description:"));
     descriptionEdit = new QTextEdit(this);
-    descriptionEdit->setMaximumHeight(100);
+    descriptionEdit->setMaximumHeight(80);
     descriptionEdit->setPlaceholderText("Enter series description...");
     textLayout->addWidget(descriptionEdit);
 
@@ -129,45 +167,166 @@ void SerieEditDialog::setupUI()
     mainLayout->addWidget(buttonBox);
 
     // ===== Connect Signals =====
+    connect(addSeasonBtn, &QPushButton::clicked, this, &SerieEditDialog::onAddSeasonClicked);
+    connect(editSeasonBtn, &QPushButton::clicked, this, &SerieEditDialog::onEditSeasonClicked);
+    connect(deleteSeasonBtn, &QPushButton::clicked, this, &SerieEditDialog::onDeleteSeasonClicked);
+    connect(seasonList, &QListWidget::itemDoubleClicked, this, &SerieEditDialog::onSeasonDoubleClicked);
     connect(buttonBox, &QDialogButtonBox::accepted, this, &SerieEditDialog::onAccepted);
     connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }
 
 void SerieEditDialog::loadSerieData()
 {
-    if (!originalSerie) return;
+    if (!workingSerie) return;
 
     // Basic info
-    titleEdit->setText(QString::fromStdString(originalSerie->getName()));
+    titleEdit->setText(QString::fromStdString(workingSerie->getName()));
 
-    auto date = originalSerie->getReleaseDate();
+    auto date = workingSerie->getReleaseDate();
     dateEdit->setDate(QDate(static_cast<int>(date.year()),
                             static_cast<unsigned>(date.month()),
                             static_cast<unsigned>(date.day())));
 
-    if (originalSerie->getRating().has_value()) {
-        ratingSpinBox->setValue(originalSerie->getRating().value());
+    if (workingSerie->getRating().has_value()) {
+        ratingSpinBox->setValue(workingSerie->getRating().value());
     } else {
         ratingSpinBox->setValue(0);
     }
 
     viewStateCombo->setCurrentIndex(
-        viewStateCombo->findData(static_cast<int>(originalSerie->getViewState())));
+        viewStateCombo->findData(static_cast<int>(workingSerie->getViewState())));
 
-    descriptionEdit->setText(QString::fromStdString(originalSerie->getDescription()));
-    commentEdit->setText(QString::fromStdString(originalSerie->getComment()));
+    descriptionEdit->setText(QString::fromStdString(workingSerie->getDescription()));
+    commentEdit->setText(QString::fromStdString(workingSerie->getComment()));
 
     // Genres
-    for (auto genre : originalSerie->getGenres()) {
+    for (auto genre : workingSerie->getGenres()) {
         if (genreCheckboxes.count(genre)) {
             genreCheckboxes[genre]->setChecked(true);
         }
     }
+
+    // Seasons (NEW)
+    refreshSeasonList();
+}
+
+void SerieEditDialog::refreshSeasonList()
+{
+    seasonList->clear();
+
+    for (const auto& season : workingSerie->getSeasons()) {
+        QString text = QString("Season %1: %2 (%3 episodes)")
+        .arg(season.getNumber())
+            .arg(QString::fromStdString(season.getName()))
+            .arg(season.getEpisodeCount());
+
+        QListWidgetItem* item = new QListWidgetItem(text);
+        item->setData(Qt::UserRole, season.getNumber());  // Store season number
+        seasonList->addItem(item);
+    }
+}
+
+Season* SerieEditDialog::getSelectedSeason()
+{
+    QListWidgetItem* item = seasonList->currentItem();
+    if (!item) return nullptr;
+
+    int seasonNum = item->data(Qt::UserRole).toInt();
+    return workingSerie->getSeason(seasonNum);
+}
+
+void SerieEditDialog::onAddSeasonClicked()
+{
+    SeasonEditDialog dialog(workingSerie.get(), this);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        Season newSeason = dialog.getSeason();
+        workingSerie->addSeason(newSeason);
+        refreshSeasonList();
+    }
+}
+
+void SerieEditDialog::onEditSeasonClicked()
+{
+    Season* season = getSelectedSeason();
+    if (!season) {
+        QMessageBox::warning(this, "No Selection", "Please select a season to edit");
+        return;
+    }
+
+    SeasonEditDialog dialog(season, workingSerie.get(), this);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        Season modifiedSeason = dialog.getSeason();
+
+        // Replace the season in workingSerie
+        int seasonNum = season->getNumber();
+        workingSerie->removeSeason(seasonNum);
+        workingSerie->addSeason(modifiedSeason);
+        refreshSeasonList();
+    }
+}
+
+
+void SerieEditDialog::onDeleteSeasonClicked()
+{
+    Season* season = getSelectedSeason();
+    if (!season) return;
+
+    int seasonNum = season->getNumber();
+
+    auto reply = QMessageBox::question(this, "Delete Season",
+                                       QString("Delete Season %1 and all its episodes?\n\nThis cannot be undone.")
+                                           .arg(seasonNum),
+                                       QMessageBox::Yes | QMessageBox::No);
+
+    if (reply == QMessageBox::Yes) {
+        workingSerie->removeSeason(seasonNum);
+        refreshSeasonList();
+    }
+}
+
+void SerieEditDialog::onSeasonDoubleClicked(QListWidgetItem* item)
+{
+    Q_UNUSED(item);
+    onEditSeasonClicked();  // Same as clicking Edit button
 }
 
 void SerieEditDialog::onAccepted()
 {
     if (validateInput()) {
+        // Update working serie with form data
+        workingSerie->setName(titleEdit->text().toStdString());
+
+        QDate qdate = dateEdit->date();
+        using namespace std::chrono;
+        year_month_day date = year{qdate.year()} / month{static_cast<unsigned>(qdate.month())} /
+                              day{static_cast<unsigned>(qdate.day())};
+        workingSerie->setReleaseDate(date);
+
+        workingSerie->setDescription(descriptionEdit->toPlainText().toStdString());
+        workingSerie->setComment(commentEdit->text().toStdString());
+
+        if (ratingSpinBox->value() > 0) {
+            workingSerie->setRating(ratingSpinBox->value());
+        } else {
+            workingSerie->removeRating();
+        }
+
+        ViewState state = static_cast<ViewState>(
+            viewStateCombo->currentData().toInt());
+        workingSerie->setViewState(state);
+
+        // Clear and re-add genres
+        for (auto genre : workingSerie->getGenres()) {
+            workingSerie->removeGenre(genre);
+        }
+        for (const auto& [genre, checkbox] : genreCheckboxes) {
+            if (checkbox->isChecked()) {
+                workingSerie->addGenre(genre);
+            }
+        }
+
         accept();
     }
 }
@@ -185,41 +344,5 @@ bool SerieEditDialog::validateInput()
 
 std::shared_ptr<Serie> SerieEditDialog::getSerie() const
 {
-    using namespace std::chrono;
-
-    // Create date
-    QDate qdate = dateEdit->date();
-    year_month_day date = year{qdate.year()} / month{static_cast<unsigned>(qdate.month())} /
-                          day{static_cast<unsigned>(qdate.day())};
-
-    // Create serie
-    auto serie = std::make_shared<Serie>(titleEdit->text().toStdString(), date);
-
-    // Set basic info
-    serie->setDescription(descriptionEdit->toPlainText().toStdString());
-    serie->setComment(commentEdit->text().toStdString());
-
-    if (ratingSpinBox->value() > 0) {
-        serie->setRating(ratingSpinBox->value());
-    }
-
-    ViewState state = static_cast<ViewState>(
-        viewStateCombo->currentData().toInt());
-    serie->setViewState(state);
-
-    // Add genres
-    for (const auto& [genre, checkbox] : genreCheckboxes) {
-        if (checkbox->isChecked()) {
-            serie->addGenre(genre);
-        }
-    }
-
-    // If editing, preserve existing seasons
-    if (editMode && originalSerie) {
-        for (const auto& season : originalSerie->getSeasons()) {
-            serie->addSeason(season);
-        }
-    }
-
-    return serie;
+    return workingSerie;
 }

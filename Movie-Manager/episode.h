@@ -37,6 +37,7 @@ public:
     void setRating(int rating);
     void removeRating();
     void setComment(const std::string& comment);
+    void setReleaseDate(std::chrono::year_month_day newDate);
 
     // Person management
     void addActor(PersonPtr actor);

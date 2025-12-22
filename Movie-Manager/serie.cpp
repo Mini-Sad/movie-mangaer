@@ -79,3 +79,20 @@ std::vector<PersonPtr> Serie::getAllDirectors() const {
 
     return std::vector<PersonPtr>(uniqueDirectors.begin(), uniqueDirectors.end());
 }
+
+bool Serie::hasSeason(int number) const {
+    for (const auto& s : seasons) {
+        if (s.getNumber() == number) return true;
+    }
+    return false;
+}
+
+int Serie::getNextSeasonNumber() const {
+    if (seasons.empty()) return 1;
+
+    int maxNum = 0;
+    for (const auto& s : seasons) {
+        if (s.getNumber() > maxNum) maxNum = s.getNumber();
+    }
+    return maxNum + 1;
+}
